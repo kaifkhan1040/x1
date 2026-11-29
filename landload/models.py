@@ -210,6 +210,12 @@ class LandloadDoucment(models.Model):
 
 
 class Tenant(models.Model):
+    RENT_DUE_DAY_CHOICES = [
+        ('Weekly', 'Weekly'),
+        ('Monthly', 'Monthly'),
+        ('Daily', 'Daily'),
+        ('Bi-Weekly', 'Bi-Weekly'),
+    ]
     TENANT_STATUS_CHOICES = [
         ('Active', 'Active'),
         ('Inactive', 'Inactive'),
@@ -226,6 +232,8 @@ class Tenant(models.Model):
     property=models.ForeignKey(Property,on_delete=models.CASCADE,null=True,blank=True)
     room=models.ForeignKey(Rooms,on_delete=models.CASCADE,null=True,blank=True)
     rent=models.FloatField(default=0.0)
+    discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    rent_due_day = models.CharField(max_length=20, choices=RENT_DUE_DAY_CHOICES, default='Monthly')
     deposit=models.FloatField(default=0.0)
     move_in_date = models.DateField(null=True, blank=True)
     term_agreed = models.CharField(max_length=100, blank=True)

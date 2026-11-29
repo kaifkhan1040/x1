@@ -202,7 +202,9 @@ class ManagerTenantForm(forms.Form):
     move_in_date = forms.DateField(widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}))
     term_agreed = forms.CharField(max_length=100, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 12 months'}))
     rent = forms.DecimalField(min_value=0, max_digits=10, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'}))
+    discount = forms.DecimalField(required=False, min_value=0, max_digits=10, decimal_places=2, initial=0, widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'}))
     deposit = forms.DecimalField(min_value=0, max_digits=10, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'}))
+    rent_due_day = forms.ChoiceField(choices=Tenant.RENT_DUE_DAY_CHOICES, initial='Monthly', widget=forms.Select(attrs={'class': 'form-select'}), label='Rent Due Day')
 
     def __init__(self, *args, landlord, **kwargs):
         super().__init__(*args, **kwargs)

@@ -1081,7 +1081,8 @@ def tenant_add(request):
                 tenant_obj = Tenant.objects.create(
                     user=user, landload=request.user, property=data['property'], room=data['room'],
                     move_in_date=data['move_in_date'], term_agreed=data['term_agreed'],
-                    rent=data['rent'], deposit=data['deposit'], residence_status='Citizen',
+                    rent=data['rent'], discount=data.get('discount') or 0,
+                    rent_due_day=data['rent_due_day'], deposit=data['deposit'], residence_status='Citizen',
                     address_proof='Passport',
                 )
             return redirect('landload:tenant_documents', tenant_id=tenant_obj.id)
