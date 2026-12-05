@@ -43,7 +43,7 @@
                                     <div class="col-md-3"></div>
                                     <div class="col-md-3">
                                         {% if more_fun %}
-                                        <a href="{% url 'landload:dues_update' id=property_obj.id %}"><button class="btn btn-primary w-80 waves-effect waves-float waves-light" >Edit</button></a>
+                                        <a href="{% url 'landload:payment_update' id=property_obj.id %}"><button class="btn btn-primary w-80 waves-effect waves-float waves-light" >Edit</button></a>
                                         <a href="#"><button class="btn btn-danger w-80 waves-effect waves-float waves-light" onclick="deactivate('{{ property_obj.custom_id }}')">Delete</button></a>
                                         {% endif %}
                                     </div>
@@ -189,7 +189,7 @@
 
              function deactivate(property_id) {
                     var id =property_id
-                    var approveLandloadUrl='/landload/dues-delete/'+id
+                    var approveLandloadUrl='/landload/payment-delete/'+id
                     Swal.fire({
 
                     title: "Are you sure?",
@@ -229,7 +229,7 @@
                             color: '#ffffff' 
                         }).then(() => {
                                     // Reload the page after showing the alert
-                                    window.location.href ="{% url 'landload:dues' %}"
+                                    window.location.href ="{% url 'landload:payment' %}"
                                 });
                         })
                         .catch(error => {

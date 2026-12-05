@@ -3,7 +3,7 @@ from users.models import CustomUser
 from django.forms import EmailInput
 from django.forms import ModelForm, TextInput, EmailInput, CharField, PasswordInput, ChoiceField, BooleanField, \
     NumberInput, DateInput
-from .models import Property,Rooms,Tenant,Payment,FinancialBreakdown,Expenses,AddressHistory,EmailSettings,LandlordProfile
+from .models import Property,Rooms,Tenant,Payment,FinancialBreakdown,Expenses,Deposit,Discount,AddressHistory,EmailSettings,LandlordProfile
 from django.forms.widgets import FileInput
 from django.core.validators import FileExtensionValidator
 
@@ -130,17 +130,82 @@ class RoomsForm(ModelForm):
             #      'rent': forms.RadioSelect(attrs={'class': 'form-check-input'}),
             # }
 
-class PaymentForm(ModelForm):
+class PaymentEntryFormMixin:
     def __init__(self, *args, **kwargs):
+        self.landlord = kwargs.pop('landlord', None)
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
         self.fields['m_for'].widget.attrs.update({'class': 'form-select valid'})
+        rent_choices = [('', 'Select rent frequency'), ('Weekly Rent', 'Weekly Rent'), ('Monthly Rent', 'Monthly Rent')]
+        if self.instance.pk and self.instance.m_for and self.instance.m_for not in ('Weekly Rent', 'Monthly Rent'):
+            rent_choices.append((self.instance.m_for, self.instance.m_for))
+        self.fields['m_for'].choices = rent_choices
         self.fields['method'].widget.attrs.update({'class': 'form-select valid'})
+        self.fields['payment_type'].widget.attrs.update({'class': 'form-select'})
+        self.fields['paid_date'].widget.attrs.update({'type': 'date'})
+        self.fields['paid_time'].widget.attrs.update({'type': 'time'})
+        self.fields['period_start'].widget.attrs.update({'type': 'date'})
+        self.fields['tenant_name'].widget.attrs.update({'class': 'form-select select', 'id': 'tenant_id'})
+        property_id = self.data.get('property') or getattr(self.instance, 'property_id', None)
+        room_id = self.data.get('room') or getattr(self.instance, 'room_id', None)
+        self.fields['tenant_name'].choices = [
+            ('', 'Select tenant' if property_id and room_id else 'Select a room first')
+        ]
+        if not property_id or not room_id:
+            self.fields['tenant_name'].widget.attrs['disabled'] = 'disabled'
+        if self.landlord and property_id and room_id:
+            tenants = Tenant.objects.filter(
+                landload=self.landlord, property_id=property_id, room_id=room_id,
+                is_active=True, tenant_status='Active'
+            ).select_related('user').order_by('user__first_name', 'user__last_name')
+            self.fields['tenant_name'].choices += [
+                (f'{t.user.first_name} {t.user.last_name}'.strip() or t.user.email,
+                 f'{t.user.first_name} {t.user.last_name}'.strip() or t.user.email)
+                for t in tenants if t.user
+            ]
+        self.fields['tenant_name'].widget.attrs['class'] = 'form-select select'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        property_obj = cleaned_data.get('property')
+        room = cleaned_data.get('room')
+        payment_type = cleaned_data.get('payment_type')
+        cadence = cleaned_data.get('m_for')
+        period_start = cleaned_data.get('period_start')
+        tenant_name = cleaned_data.get('tenant_name')
+        if property_obj and room and room.property_id != property_obj.id:
+            self.add_error('room', 'Choose a room in the selected property.')
+        if self.landlord and property_obj and property_obj.landload_id != self.landlord.id:
+            self.add_error('property', 'Choose one of your properties.')
+        if payment_type == 'Rent':
+            legacy_cadence = self.instance.pk and cadence == self.instance.m_for
+            if cadence not in ('Weekly Rent', 'Monthly Rent') and not legacy_cadence:
+                self.add_error('m_for', 'Choose weekly or monthly rent.')
+            if cadence in ('Weekly Rent', 'Monthly Rent') and not period_start:
+                self.add_error('period_start', 'Choose the rent week or month.')
+            if self.landlord and property_obj and room and tenant_name:
+                # Names can contain multiple parts; match the assembled name exactly.
+                tenant = next((item for item in Tenant.objects.filter(
+                    landload=self.landlord, property=property_obj, room=room,
+                    is_active=True, tenant_status='Active'
+                ).select_related('user') if item.user and
+                    ((f'{item.user.first_name} {item.user.last_name}'.strip() or item.user.email) == tenant_name)), None)
+                if not tenant:
+                    self.add_error('tenant_name', 'Choose a tenant allocated to this room.')
+                elif period_start and tenant.move_in_date and period_start < tenant.move_in_date:
+                    self.add_error('period_start', 'The rent period cannot be before the tenant move-in date.')
+        return cleaned_data
+
+class PaymentForm(PaymentEntryFormMixin, ModelForm):
+    tenant_name = forms.ChoiceField(
+        choices=(), required=True,
+        widget=forms.Select(attrs={'class': 'form-select select', 'id': 'tenant_id'}),
+    )
 
     class Meta:
-            model = Payment
-            fields = "__all__"
+        model = Payment
+        exclude = ('landload', 'is_active')
 
 class PaymentReadOnlyForm(PaymentForm):
     def __init__(self, *args, **kwargs):
@@ -149,24 +214,169 @@ class PaymentReadOnlyForm(PaymentForm):
             field.widget.attrs['readonly'] = True
             field.widget.attrs['disabled'] = True
 
-class ExpensesForm(ModelForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs['class'] = 'form-control'
-        self.fields['m_for'].widget.attrs.update({'class': 'form-select valid'})
-        self.fields['method'].widget.attrs.update({'class': 'form-select valid'})
+class ExpensesForm(PaymentEntryFormMixin, ModelForm):
+    tenant_name = forms.ChoiceField(
+        choices=(), required=True,
+        widget=forms.Select(attrs={'class': 'form-select select2', 'id': 'tenant_id'}),
+    )
 
     class Meta:
-            model = Expenses
-            fields = "__all__"
+        model = Expenses
+        exclude = ('landload', 'is_active')
 
-class ExpensesReadOnlyForm(PaymentForm):
+class ExpensesReadOnlyForm(ExpensesForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['readonly'] = True
             field.widget.attrs['disabled'] = True
+
+
+class DepositForm(ModelForm):
+    def __init__(self, *args, **kwargs):
+        self.landlord = kwargs.pop('landlord', None)
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+        self.fields['property'].widget.attrs['class'] = 'form-select select'
+        self.fields['room'].widget.attrs['class'] = 'form-select'
+        self.fields['tenant'].widget.attrs.update({'class': 'form-select select', 'id': 'deposit-tenant'})
+        self.fields['payment_mode'].widget.attrs['class'] = 'form-select'
+        self.fields['adjustment_status'].widget.attrs['class'] = 'form-select'
+        self.fields['payment_date'].widget.attrs['type'] = 'date'
+        self.fields['refunded_on'].widget.attrs['type'] = 'date'
+        self.fields['reminder_date'].widget.attrs.update({'type': 'date', 'aria-label': 'Set reminder date'})
+        self.fields['amount'].widget.attrs.update({'min': '0.01', 'step': '0.01'})
+        self.fields['property'].queryset = Property.objects.filter(
+            landload=self.landlord, is_active=True
+        ) if self.landlord else Property.objects.none()
+
+        property_id = self.data.get('property') or getattr(self.instance, 'property_id', None)
+        room_id = self.data.get('room') or getattr(self.instance, 'room_id', None)
+        self.fields['room'].queryset = Rooms.objects.filter(
+            property_id=property_id, property__landload=self.landlord, property__is_active=True
+        ).order_by('room_code') if self.landlord and property_id else Rooms.objects.none()
+        self.fields['room'].label_from_instance = lambda room: room.room_code
+        self.fields['tenant'].queryset = Tenant.objects.filter(
+            landload=self.landlord, property_id=property_id, room_id=room_id,
+            is_active=True, tenant_status='Active'
+        ).select_related('user').order_by('user__first_name', 'user__last_name') if self.landlord and property_id and room_id else Tenant.objects.none()
+        self.fields['tenant'].label_from_instance = lambda tenant: (
+            f'{tenant.user.first_name} {tenant.user.last_name}'.strip() or tenant.user.email
+        ) if tenant.user else str(tenant.custom_id)
+        if not property_id:
+            self.fields['room'].widget.attrs['disabled'] = 'disabled'
+        if not property_id or not room_id:
+            self.fields['tenant'].widget.attrs['disabled'] = 'disabled'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        property_obj = cleaned_data.get('property')
+        room = cleaned_data.get('room')
+        tenant = cleaned_data.get('tenant')
+        if property_obj and self.landlord and property_obj.landload_id != self.landlord.id:
+            self.add_error('property', 'Choose one of your properties.')
+        if property_obj and room and room.property_id != property_obj.id:
+            self.add_error('room', 'Choose a room in the selected property.')
+        if tenant and (not property_obj or not room or tenant.property_id != property_obj.id or tenant.room_id != room.id):
+            self.add_error('tenant', 'Choose a tenant allocated to the selected room.')
+        if cleaned_data.get('adjustment_status') == 'Refunded':
+            if not cleaned_data.get('refunded_on'):
+                self.add_error('refunded_on', 'Enter the refund date.')
+            if not cleaned_data.get('refunded_by'):
+                self.add_error('refunded_by', 'Enter who issued the refund.')
+        return cleaned_data
+
+    class Meta:
+        model = Deposit
+        exclude = ('custom_id', 'landload', 'is_active', 'status')
+        labels = {
+            'payment_date': 'Payment Date',
+            'tenant': 'Tenant Name',
+            'payment_mode': 'Payment Mode',
+            'adjustment_status': 'Adjusted/Refunded',
+            'refunded_on': 'Refunded On',
+            'refunded_by': 'Refunded By',
+            'reminder_date': 'Set Reminder',
+            'evidence': 'Evidence',
+        }
+
+
+class DepositReadOnlyForm(DepositForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['readonly'] = True
+            field.widget.attrs['disabled'] = True
+
+
+class DiscountForm(ModelForm):
+    def __init__(self, *args, **kwargs):
+        self.landlord = kwargs.pop('landlord', None)
+        super().__init__(*args, **kwargs)
+        self.fields['property'].widget.attrs.update({'class': 'form-select select2'})
+        self.fields['room'].widget.attrs.update({'class': 'form-select'})
+        self.fields['tenant'].widget.attrs.update({'class': 'form-select', 'id': 'discount-tenant'})
+        self.fields['discount_type'].widget.attrs.update({'class': 'form-select'})
+        for name in ('date', 'start_date', 'end_date'):
+            self.fields[name].widget.attrs.update({'class': 'form-control', 'type': 'date'})
+        self.fields['amount'].widget.attrs.update({'class': 'form-control', 'min': '0.01', 'step': '0.01'})
+        property_id = self.data.get('property') or getattr(self.instance, 'property_id', None)
+        room_id = self.data.get('room') or getattr(self.instance, 'room_id', None)
+        self.fields['property'].queryset = Property.objects.filter(
+            landload=self.landlord, is_active=True
+        ) if self.landlord else Property.objects.none()
+        self.fields['room'].queryset = Rooms.objects.filter(
+            property_id=property_id, property__landload=self.landlord, property__is_active=True
+        ).order_by('room_code') if self.landlord and property_id else Rooms.objects.none()
+        self.fields['room'].label_from_instance = lambda room: room.room_code
+        self.fields['tenant'].queryset = Tenant.objects.filter(
+            landload=self.landlord, property_id=property_id, room_id=room_id,
+            is_active=True, tenant_status='Active'
+        ).select_related('user').order_by('user__first_name', 'user__last_name') if self.landlord and property_id and room_id else Tenant.objects.none()
+        self.fields['tenant'].label_from_instance = lambda tenant: (
+            f'{tenant.user.first_name} {tenant.user.last_name}'.strip() or tenant.user.email
+        ) if tenant.user else tenant.custom_id
+        if not property_id:
+            self.fields['room'].widget.attrs['disabled'] = 'disabled'
+        if not property_id or not room_id or not self.fields['tenant'].queryset.exists():
+            self.fields['tenant'].widget.attrs['disabled'] = 'disabled'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        property_obj = cleaned_data.get('property')
+        room = cleaned_data.get('room')
+        tenant = cleaned_data.get('tenant')
+        discount_type = cleaned_data.get('discount_type')
+        amount = cleaned_data.get('amount')
+        start_date = cleaned_data.get('start_date')
+        end_date = cleaned_data.get('end_date')
+        if property_obj and self.landlord and property_obj.landload_id != self.landlord.id:
+            self.add_error('property', 'Choose one of your properties.')
+        if property_obj and room and room.property_id != property_obj.id:
+            self.add_error('room', 'Choose a room in the selected property.')
+        if tenant and (not property_obj or not room or tenant.property_id != property_obj.id or tenant.room_id != room.id):
+            self.add_error('tenant', 'Choose the active tenant allocated to this room.')
+        if amount is not None and amount <= 0:
+            self.add_error('amount', 'Discount amount must be greater than zero.')
+        if discount_type == 'Recurring':
+            if not start_date:
+                self.add_error('start_date', 'Enter the recurring discount start date.')
+            if not end_date:
+                self.add_error('end_date', 'Enter the recurring discount end date.')
+            if start_date and end_date and end_date < start_date:
+                self.add_error('end_date', 'End date must be on or after the start date.')
+        elif discount_type == 'One time':
+            cleaned_data['start_date'] = None
+            cleaned_data['end_date'] = None
+        return cleaned_data
+
+    class Meta:
+        model = Discount
+        exclude = ('custom_id', 'landload', 'is_active')
+        labels = {'property': 'Select Property', 'room': 'Select Room', 'tenant': 'Select Tenant',
+                  'discount_type': 'Discount Type', 'amount': 'Discount Amount'}
 
 
 class TenantForm(ModelForm):

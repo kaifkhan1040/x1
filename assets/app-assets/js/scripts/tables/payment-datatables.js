@@ -70,7 +70,7 @@ $(function () {
         {
     targets: 3,  // ID column
     render: function (data, type, full, meta) {
-      return `<a href="/landlord/dues-view/${data}/" class="text-primary">${data}</a>`;
+      return `<a href="/landlord/payment-view/${data}/" class="text-primary">${data}</a>`;
     }
   },
 
@@ -182,7 +182,7 @@ $(function () {
           id: "createlisting001",
           action: function (e, dt, node, config) {
             // Redirect to your desired creation page
-            window.location.href = "/landlord/dues-add"; // change this URL as needed
+            window.location.href = "/landlord/payment-add"; // change this URL as needed
           },
           init: function (api, node, config) {
             $(node).removeClass('btn-secondary');

@@ -1,0 +1,187 @@
+{% extends 'landload/basic.html' %}
+{% load static %}
+
+{% block style %}
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/forms/select/select2.min.css' %}">
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/form-validation.css' %}">
+<style>
+  .select2-container--default .select2-selection--single {
+    height: calc(1.5em + .75rem + 2px); padding: .375rem .75rem;
+    border: 1px solid #d8d6de; border-radius: .357rem; background: #fff;
+  }
+  .select2-container--default .select2-selection--single .select2-selection__rendered {
+    padding: 0; line-height: 1.5; color: #6e6b7b;
+  }
+  .select2-container--default .select2-selection--single .select2-selection__arrow { top: 5px; right: 8px; }
+  .select2-container--default.select2-container--focus .select2-selection--single,
+  .select2-container--default.select2-container--open .select2-selection--single {
+    border-color: #7367f0; box-shadow: 0 3px 10px 0 rgba(115, 103, 240, .1);
+  }
+</style>
+{% endblock style %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'landload:deposit' %}">Deposits</a></li>
+        <li class="breadcrumb-item active">{% if more_fun %}Deposit details{% else %}Add New Deposit{% endif %}</li>
+      </ol>
+    </nav>
+    {% if more_fun %}
+    <a href="{% url 'landload:deposit_update' pk=deposit_obj.pk %}" class="btn btn-primary">Edit</a>
+    {% endif %}
+  </div>
+
+  <div class="row g-6 mb-6">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <h4 class="card-title mb-0">{% if more_fun %}Deposit details{% else %}Add New Deposit{% endif %}</h4>
+              <p class="text-muted mb-0">Record and track tenant deposit payments, adjustments, and refunds.</p>
+              {% if more_fun %}<p class="mb-0">Deposit ID: {{ deposit_obj.custom_id }}</p>{% endif %}
+              {% if more_fun %}<p class="mb-0 mt-1">Status: {% if deposit_obj.status == 'Closed' %}<span class="badge bg-label-secondary">Closed</span>{% else %}<span class="badge bg-label-success">Open</span>{% endif %}</p>{% endif %}
+            </div>
+          </div>
+
+          <form id="deposit-form" class="form-validate" method="POST" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            {% if form.errors %}
+            <div class="alert alert-danger" role="alert">
+              <strong>Please correct the highlighted fields.</strong>
+              <ul class="mb-0 mt-1">
+                {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+            <div id="deposit-validation-summary" class="alert alert-danger d-none" role="alert">
+              Complete the required fields. Refund date and refunded by are required when status is Refunded.
+            </div>
+
+            <div class="row g-2">
+              <div class="col-md-3"><label class="form-label" for="id_payment_date">Payment Date</label>{{ form.payment_date }}{% for error in form.payment_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_property">Property</label>{{ form.property }}{% for error in form.property.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_room">Room</label>{{ form.room }}{% for error in form.room.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_tenant">Tenant Name</label>{{ form.tenant }}{% for error in form.tenant.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+
+              <div class="col-md-3"><label class="form-label" for="id_amount">Amount</label>{{ form.amount }}{% for error in form.amount.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_payment_mode">Payment Mode</label>{{ form.payment_mode }}{% for error in form.payment_mode.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_collected_by">Collected By</label>{{ form.collected_by }}{% for error in form.collected_by.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_adjustment_status">Adjusted/Refunded</label>{{ form.adjustment_status }}{% for error in form.adjustment_status.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+
+              <div class="col-md-3 refunded-field"><label class="form-label" for="id_refunded_on">Refunded On</label>{{ form.refunded_on }}{% for error in form.refunded_on.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3 refunded-field"><label class="form-label" for="id_refunded_by">Refunded By</label>{{ form.refunded_by }}{% for error in form.refunded_by.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_reminder_date">Set Reminder</label>{{ form.reminder_date }}{% for error in form.reminder_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+              <div class="col-md-3"><label class="form-label" for="id_reference">Reference</label>{{ form.reference }}{% for error in form.reference.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+
+              <div class="col-md-6"><label class="form-label" for="id_evidence">Evidence</label>{{ form.evidence }}{% for error in form.evidence.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              {% if deposit_obj.evidence %}<a class="d-inline-block mt-1" href="{{ deposit_obj.evidence.url }}" target="_blank" rel="noopener">View current evidence</a>{% endif %}
+              </div>
+            <div class="col-md-6"><label class="form-label" for="id_notes">Notes</label>{{ form.notes }}{% for error in form.notes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+            </div>
+
+            <div class="d-flex flex-sm-row flex-column mt-2">
+              {% if not more_fun %}<button type="submit" class="btn btn-primary me-1 mb-1 mb-sm-0">{% if deposit_obj %}Save Changes{% else %}Save Deposit{% endif %}</button><button type="reset" class="btn btn-outline-secondary">Reset</button>{% endif %}
+              {% if more_fun %}<a href="{% url 'landload:deposit_update' pk=deposit_obj.pk %}" class="btn btn-primary">Edit Deposit</a>{% endif %}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block scriptjs %}
+<script src="{% static 'app-assets/vendors/js/forms/select/select2.full.min.js' %}"></script>
+<script>
+$(function () {
+  const propertySelect = $('#id_property');
+  const roomSelect = $('#id_room');
+  const tenantSelect = $('#deposit-tenant');
+  const selectedRoom = '{{ selected_room_id|default:"" }}';
+  const selectedTenant = '{{ selected_tenant_id|default:"" }}';
+  const readOnly = {{ more_fun|yesno:'true,false' }};
+
+  if ($.fn.select2) $('.select2').select2({width: '100%'});
+
+  function loadTenants(propertyId, roomId, selectedId) {
+    tenantSelect.html('<option value="">Loading tenants…</option>').prop('disabled', true);
+    $.get('{% url "landload:deposit_tenants" %}', {property_id: propertyId, room_id: roomId}, function (response) {
+      if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
+      if (!response.tenants.length) {
+        tenantSelect.html('<option value="">No active tenant is allocated to this room</option>').prop('disabled', true).trigger('change');
+        return;
+      }
+      let options = '<option value="">Select tenant</option>';
+      response.tenants.forEach(function (tenant) {
+        const selected = String(tenant.id) === String(selectedId) ? 'selected' : '';
+        const safeName = $('<div>').text(tenant.name).html();
+        options += `<option value="${tenant.id}" ${selected}>${safeName}</option>`;
+      });
+      tenantSelect.html(options).prop('disabled', readOnly).trigger('change');
+    }).fail(function () {
+      if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
+      tenantSelect.html('<option value="">Unable to load tenants for this room</option>').prop('disabled', true);
+    });
+  }
+
+  function loadRooms(propertyId, selectedRoomId, selectedTenantId) {
+    roomSelect.html('<option value="">Loading rooms…</option>').prop('disabled', true);
+    tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
+    if (!propertyId) {
+      roomSelect.html('<option value="">Select property first</option>').prop('disabled', true);
+      return;
+    }
+    $.get('{% url "landload:get_room" %}', {category_id: propertyId}, function (response) {
+      if (String(propertySelect.val()) !== String(propertyId)) return;
+      let options = '<option value="">Select room</option>';
+      response.existing_rooms.forEach(function (room) {
+        const selected = String(room.id) === String(selectedRoomId) ? 'selected' : '';
+        options += `<option value="${room.id}" ${selected}>${$('<div>').text(room.room_code).html()}</option>`;
+      });
+      roomSelect.html(options).prop('disabled', readOnly);
+      if (selectedRoomId) loadTenants(propertyId, selectedRoomId, selectedTenantId);
+    }).fail(function () {
+      roomSelect.html('<option value="">Unable to load rooms</option>').prop('disabled', true);
+    });
+  }
+
+  function updateRefundFields() {
+    const refunded = $('#id_adjustment_status').val() === 'Refunded';
+    $('.refunded-field').toggle(refunded);
+    $('#id_refunded_on, #id_refunded_by').prop('required', refunded);
+  }
+
+  if (!readOnly) {
+    propertySelect.on('change', function () { loadRooms(this.value, null, null); });
+    roomSelect.on('change', function () {
+      if (this.value) loadTenants(propertySelect.val(), this.value, null);
+      else tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
+    });
+    if (propertySelect.val()) loadRooms(propertySelect.val(), selectedRoom, selectedTenant);
+  }
+
+  $('#id_adjustment_status').on('change', updateRefundFields);
+  updateRefundFields();
+
+  $('#deposit-form').on('submit', function (event) {
+    if (!this.checkValidity()) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.classList.add('was-validated');
+      $('#deposit-validation-summary').removeClass('d-none');
+      const invalid = this.querySelector(':invalid');
+      if (invalid && $.fn.select2 && (invalid.id === 'id_property' || invalid.id === 'deposit-tenant')) {
+        $(invalid).select2('open');
+      } else if (invalid) invalid.focus();
+    }
+  });
+});
+</script>
+{% endblock scriptjs %}

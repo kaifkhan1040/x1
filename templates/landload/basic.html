@@ -460,31 +460,36 @@
                 <div data-i18n="Messages">Messages</div>
               </a>
             </li> {% endcomment %}
-            <li class="menu-item {% if is_locked %}disabled readonly{% endif %}">
+            <li class="menu-item {% if is_payment or is_expence or is_deposit or is_discount or is_finance %}active open{% endif %} {% if is_locked %}disabled readonly{% endif %}">
               <a href="{% if is_locked %}#{% else %}#{% endif %}" class="menu-link menu-toggle">
                 <i class="menu-icon icon-base ti tabler-{% if is_locked %}lock{% else %}message{% endif %}"></i>
                 <div data-i18n="Finance">Finance</div>
               </a>
               <ul class="menu-sub">
                 
-                <li class="menu-item " {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
+                <li class="menu-item {% if is_dues %}active{% endif %}" {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
                   <a href="{% if is_locked %}#{% else %}#{% endif %}" class="menu-link">
                     <div data-i18n="Dues">Dues</div>
                   </a>
                 </li>
-                <li class="menu-item " {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
-                  <a href="{% if is_locked %}#{% else %}{% url 'landload:dues' %}{% endif %}" class="menu-link">
+                <li class="menu-item {% if is_payment %}active{% endif %}" {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
+                  <a href="{% if is_locked %}#{% else %}{% url 'landload:payment' %}{% endif %}" class="menu-link">
                     <div data-i18n="Payments">Payments</div>
                   </a>
                 </li>
-                <li class="menu-item " {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
+                <li class="menu-item {% if is_expence %}active{% endif %}" {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
                   <a href="{% if is_locked %}#{% else %}{% url 'landload:expense' %}{% endif %}" class="menu-link">
                     <div data-i18n="Expenses">Expenses</div>
                   </a>
                 </li>
-                <li class="menu-item " {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
-                  <a href="{% if is_locked %}#{% else %}#{% endif %}" class="menu-link">
+                <li class="menu-item {% if is_deposit %}active{% endif %}" {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
+                  <a href="{% if is_locked %}#{% else %}{% url 'landload:deposit' %}{% endif %}" class="menu-link">
                     <div data-i18n="Deposits">Deposits</div>
+                  </a>
+                </li>
+                <li class="menu-item {% if is_discount %}active{% endif %}" {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
+                  <a href="{% if is_locked %}#{% else %}{% url 'landload:discount' %}{% endif %}" class="menu-link">
+                    <div data-i18n="Discounts">Discounts</div>
                   </a>
                 </li>
               

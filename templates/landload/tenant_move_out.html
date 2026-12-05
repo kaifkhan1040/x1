@@ -1,0 +1,49 @@
+{% extends 'landload/basic.html' %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'landload:tenant' %}">Tenants</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Move out</li>
+    </ol>
+  </nav>
+
+  <div class="card">
+    <div class="card-header"><h4 class="card-title mb-0">Tenant move out</h4></div>
+    <div class="card-body">
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-md-3"><div class="text-muted small">Full Name</div><div class="fw-semibold">{{ tenant_obj.user.first_name }} {{ tenant_obj.user.last_name }}</div></div>
+        <div class="col-12 col-md-3"><div class="text-muted small">Room number</div><div class="fw-semibold">{{ tenant_obj.room.room_code|default:'—' }}</div></div>
+        <div class="col-12 col-md-3"><div class="text-muted small">Property</div><div class="fw-semibold">{{ tenant_obj.property.property_name|default:'—' }}</div></div>
+        <div class="col-12 col-md-3"><div class="text-muted small">Move in date</div><div class="fw-semibold">{{ tenant_obj.move_in_date|date:'d M Y'|default:'—' }}</div></div>
+        <div class="col-12 col-md-3"><div class="text-muted small">Total Balance Due</div><div class="fw-semibold">{{ symbol|safe }}{{ balance_due|floatformat:2 }}</div></div>
+        <div class="col-12 col-md-3"><div class="text-muted small">Last Payment Date/Time</div><div class="fw-semibold">{% if latest_payment %}{{ latest_payment.paid_date|date:'d M Y' }} {{ latest_payment.paid_time|time:'H:i' }}{% else %}—{% endif %}</div></div>
+      </div>
+
+      {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>{% endfor %}{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <h5 class="mb-3">Start Move out</h5>
+        <div class="row g-3">
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="move_out_date">Enter Move out date</label>
+            <input class="form-control" type="date" id="move_out_date" name="move_out_date" min="{{ tenant_obj.move_in_date|date:'Y-m-d' }}" value="{{ tenant_obj.move_out_date|date:'Y-m-d' }}" required>
+          </div>
+          <fieldset class="col-12 col-md-3">
+            <legend class="form-label">Is the notice period given by tenant accepted?</legend>
+            <div class="d-flex gap-3">
+              <div class="form-check"><input class="form-check-input" type="radio" name="notice_accepted" id="notice_yes" value="yes" {% if tenant_obj.move_out_notice_accepted %}checked{% endif %} required><label class="form-check-label" for="notice_yes">Yes</label></div>
+              <div class="form-check"><input class="form-check-input" type="radio" name="notice_accepted" id="notice_no" value="no" {% if tenant_obj.move_out_notice_accepted == False %}checked{% endif %} required><label class="form-check-label" for="notice_no">No</label></div>
+            </div>
+          </fieldset>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary">Start Move out</button>
+          <a class="btn btn-outline-secondary" href="{% url 'landload:tenant' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock content %}

@@ -1,7 +1,46 @@
 {% extends 'landload/basic.html' %} 
 {% load static %}
 {% block style %}
-
+<style>
+  .payment-card .dt-layout-row.card-header { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; width:100%; padding:.875rem 1rem; }
+  .payment-card .dt-layout-row.card-header > .dt-layout-start { display:flex; flex:1 1 auto; align-items:center; min-width:0; width:auto; }
+  .payment-card .dt-layout-row.card-header > .dt-layout-end { display:flex; flex:0 0 auto; align-items:center; width:auto; margin-left:auto; }
+  .payment-card .dt-layout-end .dt-buttons { display:flex; flex-wrap:nowrap; gap:.5rem; margin:0; }
+  .payment-card .dt-layout-end .dt-buttons .btn { margin:0 !important; white-space:nowrap; }
+  .payment-controls { min-width:0; padding:.875rem 1rem; border-bottom:1px solid var(--bs-border-color); }
+  .payment-controls > .row { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.75rem; margin:0; }
+  .payment-controls > .row > div { grid-column:span 2; padding:0; width:auto; max-width:none; min-width:0; }
+  .payment-controls > .row > div:nth-child(3) { grid-column:span 3; }
+  .payment-controls > .row > div:nth-child(4) { grid-column:span 1; }
+  .payment-controls > .row > div:last-child { grid-column:span 4; }
+  .payment-controls .form-label { display:block; font-size:.8125rem; color:var(--bs-secondary-color); margin-bottom:.35rem; }
+  .payment-controls .form-control, .payment-controls .form-select { height:2.5rem; font-size:.875rem; }
+  .payment-summary .card { height: 100%; }
+  .payment-filter-view:not(.d-none) { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; width:100%; }
+  .payment-filter-view.d-none { display:none !important; }
+  .payment-mode-filters { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:.75rem; }
+  .payment-mode-filters .dropdown { min-width:12rem; }
+  .payment-mode-filters .dropdown-menu { min-width:16rem; max-height:16rem; overflow:auto; }
+  .payment-mode-filters .form-check { display:flex; gap:.5rem; align-items:flex-start; padding-left:0; }
+  .payment-mode-filters .form-check-input { margin:.2rem 0 0; flex:0 0 auto; }
+  .payment-mode-filters .form-check-label { white-space:normal; overflow-wrap:anywhere; }
+  @media (max-width: 767.98px) {
+    .payment-card .dt-layout-row.card-header { gap:.75rem; padding:.75rem; }
+    .payment-card .dt-layout-row.card-header > .dt-layout-start { flex:1 1 100%; }
+    .payment-card .dt-layout-row.card-header > .dt-layout-end { width:100%; margin-left:0; }
+    .payment-card .dt-layout-end .dt-buttons { width:100%; }
+    .payment-card .dt-layout-end .dt-buttons .btn { flex:1 1 auto; justify-content:center; }
+    .payment-controls { padding:.75rem; }
+    .payment-controls > .row { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem; }
+    .payment-controls > .row > div:nth-child(1), .payment-controls > .row > div:nth-child(2), .payment-controls > .row > div:nth-child(3) { grid-column:span 3; }
+    .payment-controls > .row > div:nth-child(4) { grid-column:span 2; }
+    .payment-controls > .row > div:last-child { grid-column:span 4; }
+  }
+  @media (max-width: 480px) {
+    .payment-controls > .row { grid-template-columns:1fr; }
+    .payment-controls > .row > div { grid-column:1 !important; }
+  }
+</style>
 
     <!-- BEGIN: Vendor CSS-->
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/forms/select/select2.min.css' %}">
@@ -31,25 +70,117 @@
             <nav aria-label="breadcrumb">
               <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Payment</li>
+                <li class="breadcrumb-item">Finance</li>
+                <li class="breadcrumb-item active" aria-current="page">Payments</li>
               </ol>
             </nav>
           </div>
-          <div class="card">
+          <div class="row g-3 mb-3 payment-summary">
+            <div class="col-12 col-md-6">
+              <div class="card card-border-shadow-primary h-100">
+                <div class="card-body">
+                  <div class="d-flex align-items-center mb-2">
+                    <div class="avatar me-4"><span class="avatar-initial rounded bg-label-primary"><i class="icon-base ti tabler-receipt icon-28px"></i></span></div>
+                    <h4 class="mb-0">PAYMENTS RECEIVED</h4>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span class="text-heading fw-medium">Total Payment Received</span>
+                    <small class="text-body-secondary" id="payment-total-count">0</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="card card-border-shadow-warning h-100">
+                <div class="card-body">
+                  <div class="d-flex align-items-center mb-2">
+                    <div class="avatar me-4"><span class="avatar-initial rounded bg-label-warning"><i class="icon-base ti tabler-currency-dollar icon-28px"></i></span></div>
+                    <h4 class="mb-0">REVENUE</h4>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span class="text-heading fw-medium">Total Amount</span>
+                    <small class="text-body-secondary" id="payment-total-amount">{{ symbol|safe }}0.00</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card payment-card" data-currency-symbol="{{ symbol|escape }}">
+            <div class="payment-controls">
+              <div class="row g-3 align-items-end">
+                <div class="col-12 col-sm-6 col-lg-3">
+                  <label class="form-label" for="payment-start-date">From</label>
+                  <input class="form-control" type="date" id="payment-start-date">
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                  <label class="form-label" for="payment-end-date">To</label>
+                  <input class="form-control" type="date" id="payment-end-date">
+                </div>
+                <div class="col-12 col-sm-6 col-lg-2">
+                  <label class="form-label" for="payment-view">View</label>
+                  <select class="form-select" id="payment-view">
+                    <option value="date">All in Table</option>
+                    <option value="property">By Property</option>
+                    <option value="room">By Room</option>
+                    <option value="tenant">By Tenant</option>
+                  </select>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-2">
+                  <button class="btn btn-outline-secondary w-100" type="button" id="payment-clear-filters">Clear</button>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                  <label class="form-label" for="payment-search">Search</label>
+                  <input class="form-control" type="search" id="payment-search" placeholder="Search payments" autocomplete="off">
+                </div>
+              </div>
+              <div class="payment-mode-filters">
+                <div class="payment-filter-view d-none" data-filter-view="property">
+                  <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select property</span></button>
+                    <div class="dropdown-menu p-2" data-filter-menu>
+                      {% for property in properties %}<div class="form-check mb-1"><input class="form-check-input payment-property-filter" type="checkbox" value="{{ property.id }}" id="property-filter-p-{{ property.id }}"><label class="form-check-label" for="property-filter-p-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="text-muted small">No properties available</span>{% endfor %}
+                    </div>
+                  </div>
+                </div>
+                <div class="payment-filter-view d-none" data-filter-view="room">
+                  <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select property</span></button>
+                    <div class="dropdown-menu p-2" data-filter-menu>{% for property in properties %}<div class="form-check mb-1"><input class="form-check-input payment-property-filter" type="checkbox" value="{{ property.id }}" id="property-filter-r-{{ property.id }}"><label class="form-check-label" for="property-filter-r-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="text-muted small">No properties available</span>{% endfor %}</div>
+                  </div>
+                  <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select room</span></button>
+                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-r-{{ room.id }}"><label class="form-check-label" for="room-filter-r-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
+                  </div>
+                </div>
+                <div class="payment-filter-view d-none" data-filter-view="tenant">
+                  <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select property</span></button>
+                    <div class="dropdown-menu p-2" data-filter-menu>{% for property in properties %}<div class="form-check mb-1"><input class="form-check-input payment-property-filter" type="checkbox" value="{{ property.id }}" id="property-filter-t-{{ property.id }}"><label class="form-check-label" for="property-filter-t-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="text-muted small">No properties available</span>{% endfor %}</div>
+                  </div>
+                  <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select room</span></button>
+                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-t-{{ room.id }}"><label class="form-check-label" for="room-filter-t-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
+                  </div>
+                  <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select tenant</span></button>
+                    <div class="dropdown-menu p-2" data-filter-menu>{% for tenant_name in payment_tenants %}<div class="form-check mb-1"><input class="form-check-input payment-tenant-filter" type="checkbox" value="{{ tenant_name }}" id="tenant-filter-{{ forloop.counter }}"><label class="form-check-label" for="tenant-filter-{{ forloop.counter }}">{{ tenant_name }}</label></div>{% empty %}<span class="text-muted small">No tenants available</span>{% endfor %}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="card-datatable table-responsive pt-0">
-              <table class="datatables-basic table">
+              <table class="datatables-basic table" data-currency-symbol="{{ symbol|escape }}">
                 <thead>
                   <tr>
-                        <th></th>
-                        <th></th>
-                        <th>Sr</th>
-                        <th>id</th>
-                        <th>Full Name</th>
+                        <th>Check box</th>
+                        <th>Sr.</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Name</th>
+                        <th>Room</th>
                         <th>Property</th>
-                        <th>Rent</th>
-                        <th>Total Dues</th>
-                        <th>Last Payment</th>
-                        <th>Payment Settled till</th>
+                        <th>Total Paid</th>
+                        <th>For</th>
                         <th>Action</th>
                       </tr>
                 </thead>
@@ -57,8 +188,24 @@
             </div>
           </div>
         </div>
-           
-        
+        <div class="modal fade" id="paymentMessageModal" tabindex="-1" aria-labelledby="paymentMessageModalLabel" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form id="payment-message-form" method="post">{% csrf_token %}
+              <div class="modal-header"><h5 class="modal-title" id="paymentMessageModalLabel">Send Message</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+              <div class="modal-body"><p>To: <strong id="payment-message-tenant"></strong> <span class="text-muted" id="payment-message-email"></span></p><label class="form-label" for="payment-message-text">Message</label><textarea id="payment-message-text" name="message" class="form-control" rows="5" maxlength="5000" required></textarea></div>
+              <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Send Message</button></div>
+            </form>
+          </div></div>
+        </div>
+        <div class="modal fade" id="paymentCommentModal" tabindex="-1" aria-labelledby="paymentCommentModalLabel" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form id="payment-comment-form" method="post">{% csrf_token %}
+              <div class="modal-header"><h5 class="modal-title" id="paymentCommentModalLabel">Add comment/reference</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+              <div class="modal-body"><p>Payment: <strong id="payment-comment-id"></strong></p><label class="form-label" for="payment-comment-text">Comment / reference</label><textarea id="payment-comment-text" name="comment_reference" class="form-control" rows="4" maxlength="5000"></textarea></div>
+              <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+            </form>
+          </div></div>
+        </div>
 {% endblock content %}
 {% block scriptjs %}
 
@@ -340,7 +487,7 @@ $(function () {
 document.getElementById('searchInput').addEventListener('input', function () {
   const query = this.value.trim();
 
-  fetch(`/landload/dues?q=${encodeURIComponent(query)}`, {
+  fetch(`/landload/payment?q=${encodeURIComponent(query)}`, {
     headers: {
       'X-Requested-With': 'XMLHttpRequest'
     }

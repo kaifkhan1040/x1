@@ -1,0 +1,188 @@
+{% extends 'landload/basic.html' %}
+{% load static %}
+
+{% block style %}
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/dataTables.bootstrap5.min.css' %}">
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/responsive.bootstrap5.min.css' %}">
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/buttons.bootstrap5.min.css' %}">
+<style>
+  .deposit-card .dt-layout-row.card-header {display:flex;flex-wrap:wrap;align-items:center;gap:1rem;width:100%;padding:.875rem 1rem}
+  .deposit-card .dt-layout-row.card-header>.dt-layout-start {display:flex;flex:1 1 auto;align-items:center;min-width:0;width:auto}
+  .deposit-card .dt-layout-row.card-header>.dt-layout-end {display:flex;flex:0 0 auto;align-items:center;width:auto;margin-left:auto}
+  .deposit-card .dt-layout-end .dt-buttons {display:flex;flex-wrap:nowrap;gap:.5rem;margin:0}
+  .deposit-card .dt-layout-end .dt-buttons .btn {margin:0!important;white-space:nowrap}
+  .deposit-card .dt-layout-start .dt-search {width:min(18rem,100%);margin:0}
+  .deposit-card .dt-layout-start .dt-search input {margin-left:.5rem}
+  .deposit-filters {min-width:0;padding:1rem;border-bottom:1px solid var(--bs-border-color)}
+  .deposit-filters>.row {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.75rem;margin:0}
+  .deposit-filters>.row>div {grid-column:span 2;padding:0;width:auto;max-width:none;min-width:0}
+  .deposit-filters .form-label {display:block;font-size:.8125rem;color:var(--bs-secondary-color);margin-bottom:.35rem}
+  .deposit-filters .form-control,.deposit-filters .form-select,.deposit-property-filter>.btn {height:2.5rem;font-size:.875rem}
+  .deposit-room-filter>.btn,.deposit-tenant-filter>.btn {display:flex;align-items:center;justify-content:space-between}
+  .deposit-property-filter>.btn {display:flex;align-items:center;justify-content:space-between}
+  .deposit-property-menu,.deposit-room-menu,.deposit-tenant-menu {width:max-content;min-width:min(18rem,calc(100vw - 2rem));max-width:min(28rem,calc(100vw - 2rem));max-height:min(24rem,calc(100vh - 2rem));overflow:auto;white-space:normal}
+  .deposit-filters .form-check {display:flex;align-items:flex-start;gap:.5rem;padding-left:0}
+  .deposit-filters .form-check-input {flex:0 0 auto;margin:.25rem 0 0}
+  .deposit-filters .form-check-label {min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .deposit-clear-filter {grid-column:span 1!important;align-self:end}
+  @media(max-width:767.98px) {
+    .deposit-card .dt-layout-row.card-header {gap:.75rem;padding:.75rem}
+    .deposit-card .dt-layout-row.card-header>.dt-layout-start {flex:1 1 100%}
+    .deposit-card .dt-layout-row.card-header>.dt-layout-end {width:100%;margin-left:0}
+    .deposit-card .dt-layout-end .dt-buttons {width:100%}
+    .deposit-card .dt-layout-end .dt-buttons .btn {flex:1 1 auto;justify-content:center}
+    .deposit-filters {padding:.75rem}
+    .deposit-filters>.row {grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}
+    .deposit-filters>.row>div:nth-child(1),.deposit-filters>.row>div:nth-child(2),.deposit-filters>.row>div:nth-child(3),.deposit-filters>.row>div:nth-child(4),.deposit-filters>.row>div:nth-child(5) {grid-column:span 3}
+    .deposit-clear-filter {grid-column:span 6!important}
+  }
+  @media(max-width:480px) {
+    .deposit-filters>.row {grid-template-columns:1fr}
+    .deposit-filters>.row>div {grid-column:1!important}
+  }
+</style>
+{% endblock style %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
+      <li class="breadcrumb-item">Finance</li>
+      <li class="breadcrumb-item active" aria-current="page">Deposits</li>
+    </ol></nav>
+  </div>
+  <div class="card deposit-card">
+    <div class="deposit-filters">
+      <div class="row align-items-end">
+        <div>
+          <label class="form-label" for="depositStartDate">From</label>
+          <input class="form-control" type="date" id="depositStartDate">
+        </div>
+        <div>
+          <label class="form-label" for="depositEndDate">To</label>
+          <input class="form-control" type="date" id="depositEndDate">
+        </div>
+        <div>
+          <label class="form-label" for="depositPropertyToggle">Property</label>
+          <div class="dropdown deposit-property-filter">
+            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="depositPropertyToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="depositPropertyLabel">All properties</span></button>
+            <div class="dropdown-menu w-100 p-1 deposit-property-menu" aria-labelledby="depositPropertyToggle">
+              <div class="d-flex justify-content-between align-items-center mb-1"><span class="small fw-bold">Select properties</span><button class="btn btn-sm btn-link p-0" type="button" id="clearDepositPropertyFilter">Clear</button></div>
+              {% for property in properties %}
+              <div class="form-check mb-50"><input class="form-check-input deposit-property-checkbox" type="checkbox" value="{{ property.id }}" id="deposit-property-{{ property.id }}"><label class="form-check-label text-wrap" for="deposit-property-{{ property.id }}">{{ property.property_name }}</label></div>
+              {% empty %}<div class="small text-muted">No active properties</div>{% endfor %}
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="depositRoomToggle">Room</label>
+          <div class="dropdown deposit-room-filter">
+            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="depositRoomToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="depositRoomLabel">All rooms</span></button>
+            <div class="dropdown-menu w-100 p-2 deposit-room-menu" aria-labelledby="depositRoomToggle">
+              {% for room in rooms %}<div class="form-check mb-1 deposit-room-option" data-property="{{ room.property_id }}"><input class="form-check-input deposit-room-checkbox" type="checkbox" value="{{ room.id }}" id="deposit-room-{{ room.id }}"><label class="form-check-label" for="deposit-room-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="small text-muted">No rooms available</span>{% endfor %}
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="depositTenantToggle">Tenant</label>
+          <div class="dropdown deposit-tenant-filter">
+            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="depositTenantToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="depositTenantLabel">All tenants</span></button>
+            <div class="dropdown-menu w-100 p-2 deposit-tenant-menu" aria-labelledby="depositTenantToggle">
+              {% for tenant in deposit_tenants %}<div class="form-check mb-1"><input class="form-check-input deposit-tenant-checkbox" type="checkbox" value="{{ tenant.id }}" id="deposit-tenant-{{ tenant.id }}"><label class="form-check-label" for="deposit-tenant-{{ tenant.id }}">{% if tenant.user %}{{ tenant.user.get_full_name|default:tenant.user.email }}{% else %}{{ tenant.custom_id }}{% endif %}</label></div>{% empty %}<span class="small text-muted">No tenants available</span>{% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="deposit-clear-filter">
+          <button class="btn btn-outline-secondary w-100" type="button" id="clearDepositFilters">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-datatable table-responsive pt-0">
+      <table class="datatables-basic table">
+        <thead><tr><th></th><th><div class="form-check"><input class="form-check-input" type="checkbox" id="depositSelectAll" aria-label="Select all deposits"></div></th><th>Sr.</th><th>Deposit Date</th><th>Status</th><th>Tenant Name</th><th>Property</th><th>Room</th><th>Amount</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for deposit in deposits %}
+          <tr data-property-id="{{ deposit.property_id }}" data-room-id="{{ deposit.room_id }}" data-tenant-id="{{ deposit.tenant_id }}" data-status="{{ deposit.status }}" data-payment-date="{{ deposit.payment_date|date:'Y-m-d' }}" data-tenant="{% if deposit.tenant.user %}{{ deposit.tenant.user.get_full_name|default:deposit.tenant.user.email|lower|escape }}{% else %}{{ deposit.tenant.custom_id|lower|escape }}{% endif %}">
+            <td></td>
+            <td><div class="form-check"><input class="form-check-input dt-checkboxes" type="checkbox" aria-label="Select deposit {{ deposit.custom_id }}"></div></td>
+            <td>{{ forloop.counter }}</td>
+            <td data-order="{{ deposit.payment_date|date:'Y-m-d' }}">{{ deposit.payment_date|date:'d M Y' }}</td>
+            <td>{% if deposit.status == 'Closed' %}<span class="badge bg-label-danger">Closed</span>{% else %}<span class="badge bg-label-success">Open</span>{% endif %}</td>
+            <td>{% if deposit.tenant.user %}{{ deposit.tenant.user.get_full_name|default:deposit.tenant.user.email }}{% else %}{{ deposit.tenant.custom_id }}{% endif %}</td>
+            <td>{{ deposit.property.property_name }}</td>
+            <td>{{ deposit.room.room_code }}</td>
+            <td>{{ deposit.amount }}</td>
+            <td>
+              <div class="dropdown">
+                <button class="btn btn-sm btn-icon dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Deposit actions"><i class="icon-base ti tabler-dots-vertical"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item" href="{% url 'landload:deposit_view' pk=deposit.pk %}">More Details</a></li>
+                  <li><button type="button" class="dropdown-item deposit-message-button" data-bs-toggle="modal" data-bs-target="#depositMessageModal" data-message-url="{% url 'landload:deposit_send_message' pk=deposit.pk %}" data-tenant="{% if deposit.tenant.user %}{{ deposit.tenant.user.get_full_name|default:deposit.tenant.user.email|escape }}{% else %}{{ deposit.tenant.custom_id|escape }}{% endif %}" data-email="{% if deposit.tenant.user %}{{ deposit.tenant.user.email|escape }}{% endif %}">Send Message</button></li>
+                  {% if deposit.status != 'Closed' %}
+                  <li><form method="post" class="deposit-status-form" data-next-status="Closed" action="{% url 'landload:deposit_mark_closed' pk=deposit.pk %}">{% csrf_token %}<button type="submit" class="dropdown-item">Mark Closed</button></form></li>
+                  {% else %}
+                  <li><form method="post" class="deposit-status-form" data-next-status="Open" action="{% url 'landload:deposit_mark_open' pk=deposit.pk %}">{% csrf_token %}<button type="submit" class="dropdown-item">Mark Open</button></form></li>
+                  {% endif %}
+                </ul>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="depositMessageModal" tabindex="-1" aria-labelledby="depositMessageModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form method="post" id="deposit-message-form">{% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title" id="depositMessageModalLabel">Send Message</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><p class="mb-2">To: <strong id="deposit-message-tenant"></strong> <span class="text-muted" id="deposit-message-email"></span></p><label for="deposit-message-text" class="form-label">Message</label><textarea id="deposit-message-text" name="message" class="form-control" rows="5" maxlength="5000" required placeholder="Write your message"></textarea><small class="text-muted">This message will be emailed to the tenant.</small></div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Send Message</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock content %}
+
+{% block scriptjs %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'v2/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js' %}"></script>
+<script src="{% static 'v2/assets/js/deposit_datatable.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.deposit-status-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      const nextStatus = form.dataset.nextStatus;
+      const reopening = nextStatus === 'Open';
+      Swal.fire({
+        title: `Mark deposit as ${nextStatus.toLowerCase()}?`,
+        text: `This deposit will be marked as ${nextStatus.toLowerCase()}.`,
+        icon: reopening ? 'question' : 'warning',
+        showCancelButton: true,
+        confirmButtonText: `Yes, mark ${nextStatus.toLowerCase()}`,
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#7367f0',
+        cancelButtonColor: '#6c757d',
+        background: '#1e1e1e',
+        color: '#ffffff'
+      }).then(function (result) {
+        if (result.isConfirmed) form.submit();
+      });
+    });
+  });
+
+  const form = document.getElementById('deposit-message-form');
+  document.querySelectorAll('.deposit-message-button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      form.action = button.dataset.messageUrl;
+      document.getElementById('deposit-message-tenant').textContent = button.dataset.tenant || 'Tenant';
+      document.getElementById('deposit-message-email').textContent = button.dataset.email ? `(${button.dataset.email})` : '(no email on account)';
+      document.getElementById('deposit-message-text').value = '';
+    });
+  });
+});
+</script>
+{% endblock scriptjs %}

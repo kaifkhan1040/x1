@@ -1,0 +1,128 @@
+{% extends 'landload/basic.html' %}
+{% load static %}
+
+{% block style %}
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/dataTables.bootstrap5.min.css' %}">
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/responsive.bootstrap5.min.css' %}">
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/buttons.bootstrap5.min.css' %}">
+<style>
+  .discount-card .dt-layout-row.card-header {display:flex;flex-wrap:wrap;align-items:center;gap:1rem;width:100%;padding:.875rem 1rem}
+  .discount-card .dt-layout-row.card-header>.dt-layout-start {display:flex;flex:1 1 auto;align-items:center;min-width:0;width:auto}
+  .discount-card .dt-layout-row.card-header>.dt-layout-end {display:flex;flex:0 0 auto;align-items:center;width:auto;margin-left:auto}
+  .discount-card .dt-layout-end .dt-buttons {display:flex;flex-wrap:nowrap;gap:.5rem;margin:0}
+  .discount-card .dt-layout-end .dt-buttons .btn {margin:0!important;white-space:nowrap}
+  .discount-card .dt-layout-start .dt-search {width:min(18rem,100%);margin:0}
+  .discount-card .dt-layout-start .dt-search input {margin-left:.5rem}
+  .discount-filters {min-width:0;padding:1rem;border-bottom:1px solid var(--bs-border-color)}
+  .discount-filters>.row {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.75rem;margin:0}
+  .discount-filters>.row>div {grid-column:span 2;padding:0;width:auto;max-width:none;min-width:0}
+  .discount-filters .form-label {display:block;font-size:.8125rem;color:var(--bs-secondary-color);margin-bottom:.35rem}
+  .discount-filters .form-control,.discount-filters .form-select,.discount-property-filter>.btn {height:2.5rem;font-size:.875rem}
+  .discount-property-filter>.btn,.discount-room-filter>.btn,.discount-tenant-filter>.btn {display:flex;align-items:center;justify-content:space-between}
+  .discount-property-menu,.discount-room-menu,.discount-tenant-menu {width:max-content;min-width:min(18rem,calc(100vw - 2rem));max-width:min(28rem,calc(100vw - 2rem));max-height:min(24rem,calc(100vh - 2rem));overflow:auto;white-space:normal}
+  .discount-filters .form-check {display:flex;align-items:flex-start;gap:.5rem;padding-left:0}
+  .discount-filters .form-check-input {flex:0 0 auto;margin:.25rem 0 0}
+  .discount-filters .form-check-label {min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .discount-clear-filter {grid-column:span 1!important;align-self:end}
+  @media(max-width:767.98px) {
+    .discount-card .dt-layout-row.card-header {gap:.75rem;padding:.75rem}
+    .discount-card .dt-layout-row.card-header>.dt-layout-start {flex:1 1 100%}
+    .discount-card .dt-layout-row.card-header>.dt-layout-end {width:100%;margin-left:0}
+    .discount-card .dt-layout-end .dt-buttons {width:100%}
+    .discount-card .dt-layout-end .dt-buttons .btn {flex:1 1 auto;justify-content:center}
+    .discount-filters {padding:.75rem}
+    .discount-filters>.row {grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}
+    .discount-filters>.row>div:nth-child(1),.discount-filters>.row>div:nth-child(2),.discount-filters>.row>div:nth-child(3),.discount-filters>.row>div:nth-child(4),.discount-filters>.row>div:nth-child(5) {grid-column:span 3}
+    .discount-clear-filter {grid-column:span 6!important}
+  }
+  @media(max-width:480px) {
+    .discount-filters>.row {grid-template-columns:1fr}
+    .discount-filters>.row>div {grid-column:1!important}
+  }
+</style>
+{% endblock style %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
+      <li class="breadcrumb-item">Finance</li>
+      <li class="breadcrumb-item active" aria-current="page">Discounts</li>
+    </ol></nav>
+  </div>
+  <div class="card discount-card">
+    <div class="discount-filters">
+      <div class="row align-items-end">
+        <div><label class="form-label" for="discountStartDate">From</label><input class="form-control" type="date" id="discountStartDate"></div>
+        <div><label class="form-label" for="discountEndDate">To</label><input class="form-control" type="date" id="discountEndDate"></div>
+        <div>
+          <label class="form-label" for="discountPropertyToggle">Property</label>
+          <div class="dropdown discount-property-filter">
+            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="discountPropertyToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="discountPropertyLabel">All properties</span></button>
+            <div class="dropdown-menu w-100 p-2 discount-property-menu" aria-labelledby="discountPropertyToggle">
+              <div class="d-flex justify-content-between align-items-center mb-1"><span class="small fw-bold">Select properties</span><button class="btn btn-sm btn-link p-0" type="button" id="clearDiscountPropertyFilter">Clear</button></div>
+              {% for property in properties %}<div class="form-check mb-1"><input class="form-check-input discount-property-checkbox" type="checkbox" value="{{ property.id }}" id="discount-property-{{ property.id }}"><label class="form-check-label" for="discount-property-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="small text-muted">No properties available</span>{% endfor %}
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="discountRoomToggle">Room</label>
+          <div class="dropdown discount-room-filter">
+            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="discountRoomToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="discountRoomLabel">All rooms</span></button>
+            <div class="dropdown-menu w-100 p-2 discount-room-menu" aria-labelledby="discountRoomToggle">
+              {% for room in rooms %}<div class="form-check mb-1 discount-room-option" data-property="{{ room.property_id }}"><input class="form-check-input discount-room-checkbox" type="checkbox" value="{{ room.id }}" id="discount-room-{{ room.id }}"><label class="form-check-label" for="discount-room-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="small text-muted">No rooms available</span>{% endfor %}
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="discountTenantToggle">Tenant</label>
+          <div class="dropdown discount-tenant-filter">
+            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="discountTenantToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="discountTenantLabel">All tenants</span></button>
+            <div class="dropdown-menu w-100 p-2 discount-tenant-menu" aria-labelledby="discountTenantToggle">
+              {% for tenant in discount_tenants %}<div class="form-check mb-1"><input class="form-check-input discount-tenant-checkbox" type="checkbox" value="{{ tenant.id }}" id="discount-tenant-{{ tenant.id }}"><label class="form-check-label" for="discount-tenant-{{ tenant.id }}">{% if tenant.user %}{{ tenant.user.get_full_name|default:tenant.user.email }}{% else %}{{ tenant.custom_id }}{% endif %}</label></div>{% empty %}<span class="small text-muted">No tenants available</span>{% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="discount-clear-filter"><button class="btn btn-outline-secondary w-100" type="button" id="clearDiscountFilters">Clear</button></div>
+      </div>
+    </div>
+    <div class="card-datatable table-responsive pt-0">
+      <table class="datatables-basic table">
+        <thead><tr><th></th><th><div class="form-check"><input class="form-check-input" type="checkbox" id="discountSelectAll" aria-label="Select all discounts"></div></th><th>Sr</th><th>ID</th><th>Date</th><th>Type</th><th>Tenant</th><th>Property</th><th>Room</th><th>Total Discount</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for discount in discounts %}
+          <tr data-date="{{ discount.date|date:'Y-m-d' }}" data-property-id="{{ discount.property_id }}" data-room-id="{{ discount.room_id }}" data-tenant-id="{{ discount.tenant_id }}">
+            <td></td>
+            <td><div class="form-check"><input class="form-check-input dt-checkboxes" type="checkbox" aria-label="Select discount {{ discount.custom_id }}"></div></td>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ discount.custom_id }}</td>
+            <td data-order="{{ discount.date|date:'Y-m-d' }}">{{ discount.date|date:'d M Y' }}</td>
+            <td>{{ discount.discount_type }}</td>
+            <td>{% if discount.tenant.user %}{{ discount.tenant.user.get_full_name|default:discount.tenant.user.email }}{% else %}{{ discount.tenant.custom_id }}{% endif %}</td>
+            <td>{{ discount.property.property_name }}</td>
+            <td>{{ discount.room.room_code }}</td>
+            <td>{{ discount.amount }}</td>
+            <td>
+              <div class="dropdown">
+                <button class="btn btn-sm btn-icon dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Discount actions"><i class="icon-base ti tabler-dots-vertical"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item" href="{% url 'landload:discount_update' pk=discount.pk %}">Edit Discount</a></li>
+                  <li><form method="post" class="discount-delete-form" action="{% url 'landload:discount_delete' pk=discount.pk %}">{% csrf_token %}<button type="submit" class="dropdown-item text-danger">Delete Discount</button></form></li>
+                </ul>
+              </div>
+            </td>
+          </tr>
+          {% empty %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block scriptjs %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'v2/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js' %}"></script>
+<script src="{% static 'v2/assets/js/discount_datatable.js' %}"></script>
+{% endblock scriptjs %}

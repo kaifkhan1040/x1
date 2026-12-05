@@ -10,14 +10,14 @@
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/buttons.bootstrap5.min.css' %}">
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/rowGroup.bootstrap5.min.css' %}">
     <!-- END: Vendor CSS-->
-    {% comment %} <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/core/menu/menu-types/vertical-menu.css' %}"> {% endcomment %}
+    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/core/menu/menu-types/vertical-menu.css' %}">
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/form-validation.css' %}">
     <!-- END: Page CSS-->
      {% comment %} <link rel="stylesheet" href="https://cdn.datatables.net/2.3.2/css/dataTables.dataTables.css" /> {% endcomment %}
 
 
     <!-- BEGIN: Custom CSS-->
-    {% comment %} <link rel="stylesheet" type="text/css" href="{% static 'assets/css/style.css' %}"> {% endcomment %}
+    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/style.css' %}">
     <!-- END: Custom CSS-->
  
 {% endblock style %}
@@ -31,6 +31,7 @@
             <nav aria-label="breadcrumb">
               <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
+                <li class="breadcrumb-item">Finance</li>
                 <li class="breadcrumb-item active" aria-current="page">Expenses</li>
               </ol>
             </nav>
@@ -41,16 +42,15 @@
               <table class="datatables-basic table">
                 <thead>
                   <tr>
-                    <th></th>
-                    <th></th>
-                    <th>Sr</th>
-                    <th>id</th>
-                    <th>Full Name</th>
+                    <th>Check box</th>
+                    <th>Sr.</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Name</th>
+                    <th>Room</th>
                     <th>Property</th>
-                    <th>Rent</th>
-                    <th>Total Dues</th>
-                    <th>Last Payment</th>
-                    <th>Payment Settled till</th>
+                    <th>Total Paid</th>
+                    <th>For</th>
                     <th>Action</th>
                   </tr>
                 </thead>
@@ -334,27 +334,5 @@ $(function () {
 
 
 </script>
-<script>
-document.getElementById('searchInput').addEventListener('input', function () {
-  const query = this.value.trim();
-
-  fetch(`/landload/dues?q=${encodeURIComponent(query)}`, {
-    headers: {
-      'X-Requested-With': 'XMLHttpRequest'
-    }
-  })
-  .then(response => response.text())
-  .then(html => {
-    // Extract only the <tbody> content from the response
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-    const newTbody = tempDiv.querySelector('#dues-body');
-    if (newTbody) {
-      document.getElementById('dues-body').innerHTML = newTbody.innerHTML;
-    }
-  });
-});
-</script>
-
 {% endblock scriptjs %}
 </html>

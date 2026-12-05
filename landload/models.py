@@ -236,6 +236,8 @@ class Tenant(models.Model):
     rent_due_day = models.CharField(max_length=20, choices=RENT_DUE_DAY_CHOICES, default='Monthly')
     deposit=models.FloatField(default=0.0)
     move_in_date = models.DateField(null=True, blank=True)
+    move_out_date = models.DateField(null=True, blank=True)
+    move_out_notice_accepted = models.BooleanField(null=True, blank=True)
     term_agreed = models.CharField(max_length=100, blank=True)
     photo=models.ImageField(upload_to='tenant/photo',blank=True,null=True)
     id_proof=models.FileField(upload_to='tenant/id_proof',blank=True,null=True)
@@ -352,15 +354,20 @@ class TenentProfileVerify(models.Model):
 
 
 class Payment(models.Model):
+    PAYMENT_TYPE_CHOICES = [('Rent', 'Rent'), ('Deposit', 'Deposit'), ('Others', 'Others')]
     custom_id = models.CharField(max_length=10, unique=True, blank=True)
     property = models.ForeignKey(Property,on_delete=models.CASCADE)
     room = models.ForeignKey(Rooms,on_delete=models.CASCADE)
     tenant_name = models.CharField(max_length=255)
-    m_for = models.CharField(choices=[('Rent WS','Rent WS'),('Deposit','Deposit'),('Penalty','Penalty'),('Custom','Custom')], max_length=50)
+    payment_type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES, default='Rent')
+    m_for = models.CharField(choices=[('Weekly Rent','Weekly Rent'),('Monthly Rent','Monthly Rent'),('Rent WS','Rent WS'),('Deposit','Deposit'),('Penalty','Penalty'),('Custom','Custom')], max_length=50, blank=True)
+    period_start = models.DateField(null=True, blank=True)
     amount = models.FloatField()
-    method = models.CharField(max_length=50,choices=[("Cash",'cash'),('Account Transfer','Account Transfer')])
-    paid_date = models.DateField(auto_now_add=True)
+    method = models.CharField(max_length=50,choices=[("Cash",'Cash'),('Account Transfer','Account Transfer')])
+    paid_date = models.DateField(default=timezone.localdate)
+    paid_time = models.TimeField(default=timezone.localtime)
     proof = models.ImageField(upload_to='Payment/proof/',null=True,blank=True)
+    comment_reference = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     landload = models.ForeignKey(CustomUser,on_delete=models.CASCADE)
     # is_active =models.BooleanField(default=True)
@@ -391,15 +398,19 @@ class Payment(models.Model):
         super().save(*args, **kwargs)
 
 class Expenses(models.Model):
+    PAYMENT_TYPE_CHOICES = [('Rent', 'Rent'), ('Deposit', 'Deposit'), ('Others', 'Others')]
     custom_id = models.CharField(max_length=10, unique=True, blank=True)
     property = models.ForeignKey(Property,on_delete=models.CASCADE)
     room = models.ForeignKey(Rooms,on_delete=models.CASCADE)
     tenant_name = models.CharField(max_length=255)
-    m_for = models.CharField(choices=[('Rent WS','Rent WS'),('Deposit','Deposit'),('Penalty','Penalty'),('Custom','Custom')], max_length=50)
+    payment_type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES, default='Rent')
+    m_for = models.CharField(choices=[('Weekly Rent','Weekly Rent'),('Monthly Rent','Monthly Rent'),('Rent WS','Rent WS'),('Deposit','Deposit'),('Penalty','Penalty'),('Custom','Custom')], max_length=50, blank=True)
+    period_start = models.DateField(null=True, blank=True)
     amount = models.FloatField()
     method = models.CharField(max_length=50,choices=[("Cash",'cash'),('Account Transfer','Account Transfer')])
-    paid_date = models.DateField(auto_now_add=True)
-    proof = models.ImageField(upload_to='Dues/proof/',null=True,blank=True)
+    paid_date = models.DateField(default=timezone.localdate)
+    paid_time = models.TimeField(default=timezone.localtime)
+    proof = models.ImageField(upload_to='Expenses/proof/',null=True,blank=True)
     is_active = models.BooleanField(default=True)
     landload = models.ForeignKey(CustomUser,on_delete=models.CASCADE)
     # is_active =models.BooleanField(default=True)
@@ -427,5 +438,90 @@ class Expenses(models.Model):
                         break
                     next_number += 1
 
+        super().save(*args, **kwargs)
+
+
+class Deposit(models.Model):
+    STATUS_CHOICES = [('Open', 'Open'), ('Closed', 'Closed')]
+    PAYMENT_MODE_CHOICES = [
+        ('Cash', 'Cash'),
+        ('Account Transfer', 'Account Transfer'),
+        ('Other', 'Other'),
+    ]
+    ADJUSTMENT_STATUS_CHOICES = [
+        ('Pending', 'Not adjusted / refunded'),
+        ('Adjusted', 'Adjusted'),
+        ('Refunded', 'Refunded'),
+    ]
+
+    custom_id = models.CharField(max_length=12, unique=True, blank=True)
+    payment_date = models.DateField(default=timezone.localdate)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name='deposit_records')
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name='deposit_records')
+    room = models.ForeignKey(Rooms, on_delete=models.CASCADE, related_name='deposit_records')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='Open')
+    payment_mode = models.CharField(max_length=30, choices=PAYMENT_MODE_CHOICES)
+    collected_by = models.CharField(max_length=255)
+    adjustment_status = models.CharField(max_length=20, choices=ADJUSTMENT_STATUS_CHOICES, default='Pending')
+    refunded_on = models.DateField(null=True, blank=True)
+    refunded_by = models.CharField(max_length=255, blank=True)
+    reminder_date = models.DateField(null=True, blank=True)
+    reference = models.CharField(max_length=255, blank=True)
+    notes = models.TextField(blank=True)
+    evidence = models.FileField(upload_to='deposit/evidence/', null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    landload = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='deposit_records')
+
+    def save(self, *args, **kwargs):
+        if not self.custom_id:
+            with transaction.atomic():
+                last_obj = Deposit.objects.select_for_update().order_by('-id').first()
+                next_number = 101
+                if last_obj and last_obj.custom_id.startswith('DEP'):
+                    try:
+                        next_number = int(last_obj.custom_id[3:]) + 1
+                    except ValueError:
+                        pass
+                while True:
+                    candidate = f'DEP{next_number}'
+                    if not Deposit.objects.filter(custom_id=candidate).exists():
+                        self.custom_id = candidate
+                        break
+                    next_number += 1
+        super().save(*args, **kwargs)
+
+
+class Discount(models.Model):
+    DISCOUNT_TYPE_CHOICES = [('One time', 'One time'), ('Recurring', 'Recurring')]
+
+    custom_id = models.CharField(max_length=12, unique=True, blank=True)
+    date = models.DateField(default=timezone.localdate)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name='discount_records')
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name='discount_records')
+    room = models.ForeignKey(Rooms, on_delete=models.CASCADE, related_name='discount_records')
+    discount_type = models.CharField(max_length=20, choices=DISCOUNT_TYPE_CHOICES)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    is_active = models.BooleanField(default=True)
+    landload = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='discount_records')
+
+    def save(self, *args, **kwargs):
+        if not self.custom_id:
+            with transaction.atomic():
+                last_obj = Discount.objects.select_for_update().order_by('-id').first()
+                next_number = 101
+                if last_obj and last_obj.custom_id.startswith('DIS'):
+                    try:
+                        next_number = int(last_obj.custom_id[3:]) + 1
+                    except ValueError:
+                        pass
+                while True:
+                    candidate = f'DIS{next_number}'
+                    if not Discount.objects.filter(custom_id=candidate).exists():
+                        self.custom_id = candidate
+                        break
+                    next_number += 1
         super().save(*args, **kwargs)
 

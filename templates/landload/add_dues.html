@@ -8,6 +8,33 @@
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/pickers/form-flat-pickr.css' %}">
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/form-validation.css' %}">
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/pages/app-user.css' %}">
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: calc(1.5em + .75rem + 2px);
+            padding: .375rem .75rem;
+            border: 1px solid #d8d6de;
+            border-radius: .357rem;
+            background-color: #fff;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding: 0;
+            line-height: 1.5;
+            color: #6e6b7b;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            top: 5px;
+            right: 8px;
+        }
+        .select2-container--default.select2-container--focus .select2-selection--single,
+        .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: #7367f0;
+            box-shadow: 0 3px 10px 0 rgba(115, 103, 240, .1);
+        }
+        .select2-container--default .select2-dropdown {
+            border-color: #d8d6de;
+            border-radius: .357rem;
+        }
+    </style>
     {% endblock style %}
 </head>
 <!-- END: Head-->
@@ -24,8 +51,14 @@
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-0">
                     <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
-                    <li class="breadcrumb-item " aria-current="page"><a href="{% url 'landload:dues' %}">Payments</a></li>
-                    <li class="breadcrumb-item active">Details</li>
+                    <li class="breadcrumb-item">Finance</li>
+                    <li class="breadcrumb-item"><a href="{% url 'landload:payment' %}">Payments</a></li>
+                    {% if property_obj %}
+                    <li class="breadcrumb-item">{{ property_obj.custom_id }}</li>
+                    <li class="breadcrumb-item active" aria-current="page">{% if more_fun %}Details{% else %}Edit{% endif %}</li>
+                    {% else %}
+                    <li class="breadcrumb-item active" aria-current="page">Create</li>
+                    {% endif %}
                     </ol>
                 </nav>
             </div>
@@ -39,12 +72,12 @@
                             
                             <div class="row">
                                     <div class="col-md-6">
-                                        <h4 class="card-title">Record</h4>
+                                        <h4 class="card-title">{% if more_fun %}Payment details{% else %}Add payment{% endif %}</h4>
                                     </div>
                                     <div class="col-md-3"></div>
                                     <div class="col-md-3">
                                         {% if more_fun %}
-                                        <a href="{% url 'landload:dues_update' id=property_obj.id %}"><button class="btn btn-primary w-80 waves-effect waves-float waves-light" >Edit</button></a>
+                                        <a href="{% url 'landload:payment_update' id=property_obj.id %}"><button class="btn btn-primary w-80 waves-effect waves-float waves-light" >Edit</button></a>
                                         <a href="#"><button class="btn btn-danger w-80 waves-effect waves-float waves-light" onclick="deactivate('{{ property_obj.custom_id }}')">Delete</button></a>
                                         {% endif %}
                                     </div>
@@ -52,73 +85,52 @@
                                 <div class="card-body py-2 my-25">
                                     
                                         <!-- upload and reset button -->
-                                    <form class="form-validate" method="POST" enctype="multipart/form-data">
+                                    <form class="form-validate" id="payment-form" method="POST" enctype="multipart/form-data" novalidate>
                                        
                                         <div class="tab-pane active" id="account" aria-labelledby="account-tab" role="tabpanel">
                                             {% csrf_token %}
-                                            <div class="row mb-2">
-                                                <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label for="username">Property</label>
-                                                        <select name="property" id="property_id" class="form-select" {% if more_fun %} readonly disabled {% endif %} required>
-                                                            <option >select property</option>
-                                                            {% for u in property %}
-                                                                <option value="{{ u.id }}" {% if u.id == property_obj.property.id %}selected{% endif %}>
-                                                                    {{ u.short_name }}
-                                                                </option>
-                                                            {% endfor %}
-                                                        </select>
-                                                        
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label for="username">Room</label>
-                                                        <select name="room" id="Room_id" class="form-select" {% if more_fun %} readonly disabled {% endif %} required>
-                                                            {% if rooms %}
-                                                                {% for u in rooms %}
-                                                                    <option value="{{ u.id }}" {% if u.id == property_obj.room.id %}selected{% endif %}>
-                                                                        {{ u.room_code }}
-                                                                    </option>
-                                                                {% endfor %}
-                                                            {% endif %}
-                                                        </select>
-                                                        
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label for="username">Tenant Name</label>
-                                                        {{form.tenant_name}}
-                                                        
-                                                    </div>
-                                                </div>
-                                                
+                                            {% if form.errors %}
+                                            <div class="alert alert-danger" role="alert">
+                                                <strong>Please correct the highlighted fields.</strong>
+                                                <ul class="mb-0 mt-1">
+                                                    {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+                                                    {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                                                </ul>
                                             </div>
-                                            <div class="row mb-2">
-                                                <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label for="username">For</label>
-                                                        {{form.m_for}}
-                                                        
-                                                    </div>
+                                            {% endif %}
+                                            <div id="payment-validation-summary" class="alert alert-danger d-none" role="alert">
+                                                Complete all required fields and choose a valid rent period before saving.
+                                            </div>
+                                            <div class="row mb-2 g-2">
+                                                <div class="col-md-3"><label class="form-label" for="id_paid_date">Date</label>{{ form.paid_date }}{% for error in form.paid_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3"><label class="form-label" for="id_paid_time">Time</label>{{ form.paid_time }}{% for error in form.paid_time.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3"><label class="form-label" for="id_payment_type">Type</label>{{ form.payment_type }}{% for error in form.payment_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3"><label class="form-label" for="property_id">Property</label>
+                                                    <select name="property" id="property_id" class="form-select select" {% if more_fun %}disabled{% endif %} required>
+                                                        <option value="">Select property</option>
+                                                        {% for u in property %}<option value="{{ u.id }}" {% if u.id == selected_property_id %}selected{% endif %}>{{ u.property_name }}</option>{% endfor %}
+                                                    </select>
+                                                    {% for error in form.property.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                                                 </div>
-                                                <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label for="username">Amount</label>
-                                                        {{form.amount}}
-                                                        
-                                                    </div>
+                                                <div class="col-md-3"><label class="form-label" for="Room_id">Room</label>
+                                                    <select name="room" id="Room_id" class="form-select" {% if more_fun %}disabled{% endif %} required>
+                                                        <option value="">Select property first</option>
+                                                        {% if rooms %}{% for u in rooms %}<option value="{{ u.id }}" {% if u.id == selected_room_id %}selected{% endif %}>{{ u.room_code }}</option>{% endfor %}{% endif %}
+                                                    </select>
+                                                    {% for error in form.room.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                                                 </div>
-                                                <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label for="username">Method</label>
-                                                        {{form.method}}
-                                                        
-                                                    </div>
+                                                <div class="col-md-3"><label class="form-label" for="tenant_id">Tenant</label>{{ form.tenant_name }}{% for error in form.tenant_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3" id="for-field"><label class="form-label" for="id_m_for">For</label>{{ form.m_for }}{% for error in form.m_for.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3" id="period-field"><label class="form-label" for="period_start">Select week/month</label>
+                                                    <select name="period_start" id="period_start" class="form-select" {% if more_fun %}disabled{% endif %}>
+                                                        <option value="">Select a tenant and rent period</option>
+                                                    </select>
+                                                    <input type="hidden" id="saved-period-start" value="{{ selected_period_start|default:'' }}">
+                                                    <input type="hidden" id="saved-tenant-name" value="{{ selected_tenant_name|default:'' }}">
+                                                    {% for error in form.period_start.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                                                 </div>
-                                                
-                                
+                                                <div class="col-md-3"><label class="form-label" for="id_amount">Amount</label>{{ form.amount }}{% for error in form.amount.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3"><label class="form-label" for="id_method">Method</label>{{ form.method }}{% for error in form.method.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
                                             </div>
                                         
                                               
@@ -153,7 +165,7 @@
                                             });
                                         </script>
                                         <div class="col-12 d-flex flex-sm-row flex-column mt-2">
-                                                <button type="submit" class="btn btn-primary mb-1 mb-sm-0 mr-0 mr-sm-1 me-1"  {% if more_fun %} disabled  readonly {% endif %} >Save Changes</button>
+                                                <button type="submit" class="btn btn-primary mb-1 mb-sm-0 mr-0 mr-sm-1 me-1"  {% if more_fun %} disabled  readonly {% endif %} >{% if more_fun %}Save Changes{% else %}Save payment{% endif %}</button>
                                                 <button type="reset" class="btn btn-outline-secondary"  {% if more_fun %} disabled  readonly {% endif %} >Reset</button>
                                         </div>
                                     </form>
@@ -181,61 +193,148 @@
     {% block scriptjs %}
         
        <!-- BEGIN: Page Vendor JS-->
-       <script href="{% static 'app-assets/vendors/js/forms/select/select2.full.min.js' %}"></script>
-       <script href="{% static 'app-assets/vendors/js/forms/validation/jquery.validate.min.js' %}"></script>
-       <script href="{% static 'app-assets/vendors/js/pickers/flatpickr/flatpickr.min.js' %}"></script>
+       <script src="{% static 'app-assets/vendors/js/forms/select/select2.full.min.js' %}"></script>
+       <script src="{% static 'app-assets/vendors/js/forms/validation/jquery.validate.min.js' %}"></script>
+       <script src="{% static 'app-assets/vendors/js/pickers/flatpickr/flatpickr.min.js' %}"></script>
        <!-- END: Page Vendor JS-->
    
    
        <!-- BEGIN: Page JS-->
-       <script href="{% static 'app-assets/js/scripts/pages/app-user-edit.js' %}"></script>
-       <script href="{% static 'app-assets/js/scripts/components/components-navs.js' %}"></script>
+       <script src="{% static 'app-assets/js/scripts/pages/app-user-edit.js' %}"></script>
+       <script src="{% static 'app-assets/js/scripts/components/components-navs.js' %}"></script>
        <script>
         console.log('aaaaaa');
         
         </script>
         <script>
-            $(document).ready(function () {
-    function loadRooms(propertyId, savedRoomId = null) {
-        $.ajax({
-            url: '{% url "landload:get_room" %}',
-            type: 'GET',
-            data: {
-                category_id: propertyId
-            },
-            success: function (response) {
-                let make = '<option value="">Select Room</option>';
-                response.existing_rooms.forEach(function (sub) {
-                    let selected = (savedRoomId && sub.id === savedRoomId) ? 'selected' : '';
-                    make += `<option value="${sub.id}" ${selected}>${sub.room_code}</option>`;
+        $(document).ready(function () {
+            const savedRoomId = '{{ selected_room_id|default:"" }}';
+            const savedTenant = $('#saved-tenant-name').val();
+            const savedPeriod = $('#saved-period-start').val();
+            const propertySelect = $('#property_id');
+            const roomSelect = $('#Room_id');
+            const tenantSelect = $('#tenant_id');
+            const periodSelect = $('#period_start');
+
+            if ($.fn.select2) $('.select2').select2({width: '100%'});
+
+            function loadRooms(propertyId, selectedRoom) {
+                roomSelect.html('<option value="">Loading rooms…</option>');
+                tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
+                periodSelect.html('<option value="">Select a tenant and rent period</option>');
+                if (!propertyId) { roomSelect.html('<option value="">Select property first</option>'); return; }
+                $.get('{% url "landload:get_room" %}', {category_id: propertyId}, function (response) {
+                    let options = '<option value="">Select room</option>';
+                    response.existing_rooms.forEach(function (room) {
+                        options += `<option value="${room.id}" ${String(room.id) === String(selectedRoom) ? 'selected' : ''}>${room.room_code}</option>`;
+                    });
+                    roomSelect.html(options);
+                    if (selectedRoom) loadTenants(propertyId, selectedRoom, savedTenant);
                 });
-                $('#Room_id').html(make);
             }
+
+            function loadTenants(propertyId, roomId, selectedName) {
+                tenantSelect.html('<option value="">Loading tenants…</option>').prop('disabled', true);
+                $.get('{% url "landload:payment_tenants" %}', {property_id: propertyId, room_id: roomId}, function (response) {
+                    if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
+                    if (!response.tenants.length) {
+                        tenantSelect.html('<option value="">No active tenant is allocated to this room</option>').prop('disabled', true).trigger('change');
+                        return;
+                    }
+                    let options = '<option value="">Select tenant</option>';
+                    response.tenants.forEach(function (tenant) {
+                        const selected = tenant.name === selectedName ? 'selected' : '';
+                        options += `<option value="${$('<div>').text(tenant.name).html()}" data-move-in="${tenant.move_in_date}" ${selected}>${$('<div>').text(tenant.name).html()}</option>`;
+                    });
+                    tenantSelect.html(options).prop('disabled', false).trigger('change');
+                }).fail(function () {
+                    if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
+                    tenantSelect.html('<option value="">Unable to load tenants. Try selecting the room again.</option>').prop('disabled', true);
+                });
+            }
+
+            function addMonthsClamped(date, count) {
+                const result = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + count, 1));
+                const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
+                result.setUTCDate(Math.min(date.getUTCDate(), lastDay));
+                return result;
+            }
+
+            function populatePeriods() {
+                const tenantOption = tenantSelect.find(':selected');
+                const moveIn = tenantOption.data('move-in');
+                const frequency = $('#id_m_for').val();
+                periodSelect.html('<option value="">Select week/month</option>');
+                if (!moveIn || !frequency) return;
+                const start = new Date(moveIn + 'T00:00:00Z');
+                const today = new Date();
+                const end = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+                let index = 0;
+                while (index < 240) {
+                    const date = frequency === 'Weekly Rent'
+                        ? new Date(start.getTime() + index * 7 * 86400000)
+                        : addMonthsClamped(start, index);
+                    if (date > end) break;
+                    const value = date.toISOString().slice(0, 10);
+                    const label = frequency === 'Weekly Rent' ? 'Week starting ' : 'Month starting ';
+                    const formatted = date.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+                    periodSelect.append(new Option(label + formatted, value, false, value === savedPeriod));
+                    index++;
+                }
+            }
+
+            function updateTypeFields() {
+                const isRent = $('#id_payment_type').val() === 'Rent';
+                const cadence = $('#id_m_for').val();
+                $('#for-field, #period-field').toggle(isRent);
+                $('#id_m_for').prop('required', isRent);
+                periodSelect.prop('required', isRent && ['Weekly Rent', 'Monthly Rent'].includes(cadence));
+                if (!isRent) { $('#id_m_for').val(''); periodSelect.val(''); }
+            }
+
+            propertySelect.on('change', function () { loadRooms(this.value, null); });
+            roomSelect.on('change', function () {
+                if (this.value) loadTenants(propertySelect.val(), this.value, null);
+                else {
+                    tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
+                    periodSelect.html('<option value="">Select a tenant and rent period</option>');
+                }
+            });
+            tenantSelect.on('change', populatePeriods);
+            $('#id_m_for').on('change', function () { updateTypeFields(); populatePeriods(); });
+            $('#id_payment_type').on('change', updateTypeFields);
+            updateTypeFields();
+            if (propertySelect.val()) loadRooms(propertySelect.val(), savedRoomId);
+
+            $('#payment-form').on('submit', function (event) {
+                if (!this.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.classList.add('was-validated');
+                    $('#payment-validation-summary').removeClass('d-none');
+                    const invalidField = this.querySelector(':invalid');
+                    if (invalidField && invalidField.id === 'tenant_id' && $.fn.select2) {
+                        tenantSelect.select2('open');
+                    } else if (invalidField && invalidField.id === 'property_id' && $.fn.select2) {
+                        propertySelect.select2('open');
+                    } else if (invalidField) {
+                        invalidField.focus();
+                    }
+                } else {
+                    this.classList.add('was-validated');
+                    $('#payment-validation-summary').addClass('d-none');
+                }
+            });
+            $('#payment-form').on('input change', ':input', function () {
+                if (document.getElementById('payment-form').checkValidity()) {
+                    $('#payment-validation-summary').addClass('d-none');
+                }
+            });
         });
-    }
-
-    const savedPropertyId = '{{ saved_property_id|default:"" }}';
-    const savedRoomId = {{ saved_model_id|default:"null" }};
-
-    // On change of property, load associated rooms
-    $('#property_id').change(function () {
-        const selectedProperty = $(this).val();
-        if (selectedProperty) {
-            loadRooms(selectedProperty);
-        } else {
-            $('#Room_id').html('<option value="">Select Room</option>');
-        }
-    });
-
-    // If editing existing form (update mode), trigger room load
-    {% if saved_model_id and saved_property_id %}
-    loadRooms(savedPropertyId, savedRoomId);
-    {% endif %}
-});
 
              function deactivate(property_id) {
                     var id =property_id
-                    var approveLandloadUrl='/landload/dues-delete/'+id
+                    var approveLandloadUrl='/landload/payment-delete/'+id
                     Swal.fire({
 
                     title: "Are you sure?",
@@ -275,7 +374,7 @@
                             color: '#ffffff' 
                         }).then(() => {
                                     // Reload the page after showing the alert
-                                    window.location.href ="{% url 'landload:dues' %}"
+                                    window.location.href ="{% url 'landload:payment' %}"
                                 });
                         })
                         .catch(error => {

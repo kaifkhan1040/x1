@@ -32,38 +32,40 @@ document.addEventListener('DOMContentLoaded', function (e) {
   let dt_basic;
 
   if (dt_basic_table) {
+    const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
     let tableTitle = document.createElement('h5');
     tableTitle.classList.add('card-title', 'mb-0', 'text-md-start', 'text-center', 'pb-md-0', 'pb-6');
     tableTitle.innerHTML = 'Payments';
     dt_basic = new DataTable(dt_basic_table, {
       ajax: {
                     url: '/landlord/payment_list',
-                    dataSrc: 'data'
+                    dataSrc: 'data',
+                    data: function (params) {
+                      params.start_date = document.querySelector('#payment-start-date')?.value || '';
+                      params.end_date = document.querySelector('#payment-end-date')?.value || '';
+                      const mode = document.querySelector('#payment-view')?.value || 'date';
+                      const activeFilters = document.querySelector(`.payment-filter-view[data-filter-view="${mode}"]`);
+                      params.properties = Array.from(activeFilters?.querySelectorAll('.payment-property-filter:checked') || []).map(input => input.value).join(',');
+                      params.rooms = Array.from(activeFilters?.querySelectorAll('.payment-room-filter:checked') || []).map(input => input.value).join(',');
+                      params.tenants = Array.from(activeFilters?.querySelectorAll('.payment-tenant-filter:checked') || []).map(input => input.value).join('|');
+                    }
                 },
       columns: [
-       { data: 'responsive_id', visible: false }, // 1
-          { data: null, defaultContent: '', orderable: false }, // 2 checkbox
-          { data: 'sr' },        // ✅ sr should match the backend key
-          { data: 'id' },
-          { data: 'Full_name' },
-          { data: 'Property' },
-          { data: 'Rent' },
-          { data: 'Total Dues' },
-          { data: 'Last Payment' },
-          { data: 'Payment Settled till' },
-          { data: null }
+        { data: null, defaultContent: '', orderable: false }, // checkbox
+        { data: 'sr' },
+        { data: 'date' },
+        { data: 'time' },
+        { data: 'tenant_name' },
+        { data: 'room' },
+        { data: 'property' },
+        { data: 'amount' },
+        { data: 'for' },
+        { data: null }
       ],
       columnDefs: [
         {
-          // For Responsive
-           className: 'control',
-          orderable: false,
-          responsivePriority: 2,
-          targets: 0
-        },
-        {
           // For Checkboxes
-          targets: 1,
+          targets: 0,
           orderable: false,
           searchable: false,
           responsivePriority: 3,
@@ -76,44 +78,31 @@ document.addEventListener('DOMContentLoaded', function (e) {
             selectAllRender: '<input type="checkbox" class="form-check-input">'
           }
         },
-        // {
-        //   targets: 2,
-        //   searchable: false,
-        //   visible: false
-        // },
         {
-          // Avatar image/badge, Name and post
-         targets: 3,  // ID column
-    render: function (data, type, full, meta) {
-      return `<a href="/landlord/dues-view/${data}/" class="text-primary">${data}</a>`;
-    }
+          targets: 2,
+          render: function (data, type) {
+            if (type !== 'display' || !data) return data;
+            const date = new Date(data + 'T00:00:00');
+            return Number.isNaN(date.getTime())
+              ? data
+              : date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+          }
         },
         {
-          responsivePriority: 1,
-          targets: 4
+          targets: 3,
+          render: function (data, type) {
+            if (type !== 'display' || !data) return data;
+            const [hours, minutes] = data.split(':');
+            const time = new Date();
+            time.setHours(Number(hours), Number(minutes), 0, 0);
+            return time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+          }
         },
         {
-          // Label
-          targets: -2,
-          render: function (data, type, full, meta) {
-            const statusNumber = full.status;
-            const statuses = {
-              1: { title: 'Current', class: 'bg-label-primary' },
-              2: { title: 'Professional', class: 'bg-label-success' },
-              3: { title: 'Rejected', class: 'bg-label-danger' },
-              4: { title: 'Resigned', class: 'bg-label-warning' },
-              5: { title: 'Applied', class: 'bg-label-info' }
-            };
-
-            if (typeof statuses[statusNumber] === 'undefined') {
-              return data;
-            }
-
-            return `
-              <span class="badge ${statuses[statusNumber].class}">
-                ${statuses[statusNumber].title}
-              </span>
-            `;
+          targets: 7,
+          render: function (data, type) {
+            const amount = Number(data) || 0;
+            return type === 'display' ? `${currencySymbol}${amount.toFixed(2)}` : amount;
           }
         },
         {
@@ -123,25 +112,32 @@ document.addEventListener('DOMContentLoaded', function (e) {
           orderable: false,
           searchable: false,
           render: function (data, type, full, meta) {
+            if (type !== 'display') return '';
+            const escapeHtml = value => String(value || '').replace(/[&<>"'`]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[char]));
+            const tenantName = escapeHtml(full.tenant_name);
+            const email = escapeHtml(full.tenant_email);
+            const comment = escapeHtml(full.comment_reference);
+            const proofUrl = escapeHtml(full.proof_url);
             return (
-              '<div class="d-inline-block">' +
-              '<a href="javascript:;" class="btn btn-icon btn-text-secondary rounded-pill waves-effect dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="icon-base ti tabler-dots-vertical"></i></a>' +
-              '<ul class="dropdown-menu dropdown-menu-end m-0">' +
-              '<li><a href="javascript:;" class="dropdown-item">Details</a></li>' +
-              '<li><a href="javascript:;" class="dropdown-item">Archive</a></li>' +
-              '<div class="dropdown-divider"></div>' +
-              '<li><a href="javascript:;" class="dropdown-item text-danger delete-record">Delete</a></li>' +
-              '</ul>' +
-              '</div>' +
-              '<a href="javascript:;" class="btn btn-icon btn-text-secondary rounded-pill waves-effect item-edit"><i class="icon-base ti tabler-pencil"></i></a>'
+              `<div class="dropdown">
+                <button class="btn btn-sm btn-icon dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Payment actions"><i class="icon-base ti tabler-dots-vertical"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><button class="dropdown-item payment-send-message-button" type="button" data-url="/landlord/payment-message/${full.pk}/" data-tenant="${tenantName}" data-email="${email}" ${email ? '' : 'disabled'}>Send Message</button></li>
+                  <li><button class="dropdown-item payment-comment-button" type="button" data-url="/landlord/payment-comment/${full.pk}/" data-payment="${escapeHtml(full.id)}" data-comment="${comment}">Add comment/reference</button></li>
+                  <li>${proofUrl ? `<a class="dropdown-item" href="${proofUrl}" target="_blank" rel="noopener">See proof</a>` : '<span class="dropdown-item disabled">See proof</span>'}</li>
+                  <li><a class="dropdown-item" href="/landlord/payment-view/${encodeURIComponent(full.id)}/">More Details</a></li>
+                  <li><a class="dropdown-item" href="/landlord/payment-update/${full.pk}/">Edit Payment</a></li>
+                </ul>
+              </div>`
             );
           }
         }
       ],
       select: {
         style: 'multi',
-        selector: 'td:nth-child(2)'
+        selector: 'td:nth-child(1)'
       },
+      pageLength: 20,
       order: [[2, 'desc']],
       layout: {
         top2Start: {
@@ -162,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-printer me-1"></i>Print</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -214,7 +210,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-text me-1"></i>Csv</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -251,7 +247,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-spreadsheet me-1"></i>Excel</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -288,7 +284,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-description me-1"></i>Pdf</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -325,7 +321,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<i class="icon-base ti tabler-copy me-1"></i>Copy`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -363,7 +359,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                   text: '<span class="d-flex align-items-center gap-2"><i class="icon-base ti tabler-plus icon-sm"></i> <span class="d-none d-sm-inline-block">Add Records</span></span>',
                   className: 'create-new btn btn-primary',
                   action: function (e, dt, node, config) {
-                        window.location.href = '/landlord/dues-add';
+                        window.location.href = '/landlord/payment-add';
                     }
                 }
               ]
@@ -372,20 +368,9 @@ document.addEventListener('DOMContentLoaded', function (e) {
         },
         topStart: {
           rowClass: 'row mx-0 px-3 my-0 justify-content-between border-bottom',
-          features: [
-            {
-              pageLength: {
-                menu: [10, 25, 50, 100],
-                text: 'Show_MENU_entries'
-              }
-            }
-          ]
+          features: []
         },
-        topEnd: {
-          search: {
-            placeholder: ''
-          }
-        },
+        topEnd: { features: [] },
         bottomStart: {
           rowClass: 'row mx-3 justify-content-between',
           features: ['info']
@@ -400,43 +385,121 @@ document.addEventListener('DOMContentLoaded', function (e) {
           last: '<i class="icon-base ti tabler-chevrons-right scaleX-n1-rtl icon-18px"></i>'
         }
       },
-      responsive: {
-        details: {
-          display: DataTable.Responsive.display.modal({
-            header: function (row) {
-              const data = row.data();
-              return 'Details of ' + data['full_name'];
-            }
-          }),
-          type: 'column',
-          renderer: function (api, rowIdx, columns) {
-            const data = columns
-              .map(function (col) {
-                return col.title !== '' // Do not show row in modal popup if title is blank (for check box)
-                  ? `<tr data-dt-row="${col.rowIndex}" data-dt-column="${col.columnIndex}">
-                      <td>${col.title}:</td>
-                      <td>${col.data}</td>
-                    </tr>`
-                  : '';
-              })
-              .join('');
+    });
 
-            if (data) {
-              const div = document.createElement('div');
-              div.classList.add('table-responsive');
-              const table = document.createElement('table');
-              div.appendChild(table);
-              table.classList.add('table');
-              table.classList.add('datatables-basic');
-              const tbody = document.createElement('tbody');
-              tbody.innerHTML = data;
-              table.appendChild(tbody);
-              return div;
-            }
-            return false;
-          }
+    const updateSummary = function (event, settings, json) {
+      if (!json) return;
+      const count = document.querySelector('#payment-total-count');
+      const amount = document.querySelector('#payment-total-amount');
+      if (count) count.textContent = Number(json.total_count || 0).toLocaleString();
+      if (amount) amount.textContent = `${currencySymbol}${Number(json.total_amount || 0).toFixed(2)}`;
+    };
+    dt_basic.on('xhr', updateSummary);
+
+    const reloadPayments = () => dt_basic.ajax.reload();
+    document.querySelector('#payment-search')?.addEventListener('input', function () {
+      dt_basic.search(this.value).draw();
+    });
+    ['#payment-start-date', '#payment-end-date'].forEach(selector => {
+      document.querySelector(selector)?.addEventListener('change', reloadPayments);
+    });
+    document.querySelector('#payment-view')?.addEventListener('change', function () {
+      const mode = this.value;
+      const config = {
+        date: {columns:[0,1,2,3,4,5,6,7,8,9], order:[[2,'desc']], propertyTitle:'Property', tenantTitle:'Name'},
+        property: {columns:[0,1,2,3,6,7,9], order:[[6,'asc'],[2,'desc']], propertyTitle:'Property Name', tenantTitle:'Name'},
+        room: {columns:[0,1,5,6,7,9], order:[[6,'asc'],[5,'asc']], propertyTitle:'Property Name', tenantTitle:'Name'},
+        tenant: {columns:[0,1,4,5,6,7,9], order:[[4,'asc'],[5,'asc']], propertyTitle:'Property Name', tenantTitle:'Tenant Name'}
+      };
+      const selected = config[mode] || config.date;
+      const visible = new Set(selected.columns);
+      dt_basic.columns().every(function (index) { this.visible(visible.has(index), false); });
+      const headers = dt_basic.columns().header().toArray();
+      if (headers[6]) headers[6].textContent = selected.propertyTitle;
+      if (headers[4]) headers[4].textContent = selected.tenantTitle;
+      document.querySelectorAll('.payment-filter-view').forEach(section => section.classList.toggle('d-none', section.dataset.filterView !== mode));
+      dt_basic.order(selected.order).draw();
+      reloadPayments();
+    });
+    document.querySelectorAll('.payment-property-filter, .payment-room-filter, .payment-tenant-filter').forEach(input => {
+      input.addEventListener('change', function () {
+        const section = this.closest('.payment-filter-view');
+        if (this.matches('.payment-property-filter')) {
+          const propertyIds = Array.from(section.querySelectorAll('.payment-property-filter:checked')).map(item => item.value);
+          section.querySelectorAll('.payment-room-filter').forEach(room => {
+            room.closest('.form-check').hidden = propertyIds.length > 0 && !propertyIds.includes(room.dataset.property);
+            if (room.closest('.form-check').hidden) room.checked = false;
+          });
         }
+        section.querySelectorAll('.dropdown').forEach(dropdown => {
+          const selectedCount = dropdown.querySelectorAll('input[type="checkbox"]:checked').length;
+          const label = dropdown.querySelector('.payment-filter-label');
+          const defaultLabel = dropdown.querySelector('.payment-property-filter') ? 'Select property' : dropdown.querySelector('.payment-room-filter') ? 'Select room' : 'Select tenant';
+          if (label) label.textContent = selectedCount ? `${selectedCount} selected` : defaultLabel;
+        });
+        reloadPayments();
+      });
+    });
+    document.querySelectorAll('[data-filter-menu]').forEach(menu => menu.addEventListener('click', event => event.stopPropagation()));
+    document.querySelector('#payment-clear-filters')?.addEventListener('click', function () {
+      document.querySelector('#payment-start-date').value = '';
+      document.querySelector('#payment-end-date').value = '';
+      document.querySelector('#payment-view').value = 'date';
+      document.querySelector('#payment-search').value = '';
+      document.querySelectorAll('.payment-filter-view input[type="checkbox"]').forEach(input => { input.checked = false; });
+      document.querySelectorAll('.payment-filter-view .payment-filter-label').forEach(label => {
+        const dropdown = label.closest('.dropdown');
+        label.textContent = dropdown?.querySelector('.payment-property-filter') ? 'Select property' : dropdown?.querySelector('.payment-room-filter') ? 'Select room' : 'Select tenant';
+      });
+      document.querySelectorAll('.payment-filter-view').forEach(section => section.classList.add('d-none'));
+      dt_basic.search('');
+      dt_basic.columns().every(function () { this.visible(true, false); });
+      const headers = dt_basic.columns().header().toArray();
+      if (headers[6]) headers[6].textContent = 'Property';
+      if (headers[4]) headers[4].textContent = 'Name';
+      dt_basic.order([[2, 'desc']]);
+      reloadPayments();
+    });
+
+    const messageModal = document.getElementById('paymentMessageModal');
+    const commentModal = document.getElementById('paymentCommentModal');
+    document.addEventListener('click', function (event) {
+      const messageButton = event.target.closest('.payment-send-message-button');
+      if (messageButton) {
+        document.getElementById('payment-message-form').action = messageButton.dataset.url;
+        document.getElementById('payment-message-tenant').textContent = messageButton.dataset.tenant || 'Tenant';
+        document.getElementById('payment-message-email').textContent = messageButton.dataset.email ? `(${messageButton.dataset.email})` : '';
+        document.getElementById('payment-message-text').value = '';
+        bootstrap.Modal.getOrCreateInstance(messageModal).show();
+        return;
       }
+      const commentButton = event.target.closest('.payment-comment-button');
+      if (commentButton) {
+        document.getElementById('payment-comment-form').action = commentButton.dataset.url;
+        document.getElementById('payment-comment-id').textContent = commentButton.dataset.payment || '';
+        document.getElementById('payment-comment-text').value = commentButton.dataset.comment || '';
+        bootstrap.Modal.getOrCreateInstance(commentModal).show();
+      }
+    });
+
+    [['payment-message-form', messageModal], ['payment-comment-form', commentModal]].forEach(([formId, modalElement]) => {
+      const form = document.getElementById(formId);
+      form?.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        try {
+          const response = await fetch(form.action, {method:'POST', body:new FormData(form), headers:{'X-Requested-With':'XMLHttpRequest'}});
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'The action could not be completed.');
+          bootstrap.Modal.getInstance(modalElement)?.hide();
+          if (window.Swal) Swal.fire({toast:true, position:'top-end', icon:'success', title:result.message, showConfirmButton:false, timer:2500});
+          reloadPayments();
+        } catch (error) {
+          if (window.Swal) Swal.fire({icon:'error', title:'Unable to complete action', text:error.message});
+          else window.alert(error.message);
+        } finally { submit.disabled = false; }
+      });
     });
 
     // Add New record

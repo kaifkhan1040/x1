@@ -105,6 +105,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="/landlord/tenant-dashboard/${full.id}/">View profile</a></li>
               <li><a class="dropdown-item" href="/landlord/tenant-update/${full.id}/">Edit tenant</a></li>
+              <li><a class="dropdown-item" href="/landlord/tenant-move-out/${full.id}/">Move Out</a></li>
             </ul>
           </div>`;
         }

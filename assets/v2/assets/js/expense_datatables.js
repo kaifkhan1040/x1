@@ -41,29 +41,21 @@ document.addEventListener('DOMContentLoaded', function (e) {
                     dataSrc: 'data'
                 },
       columns: [
-        { data: 'responsive_id', visible: false }, // 1
-          { data: null, defaultContent: '', orderable: false }, // 2 checkbox
-          { data: 'sr' },        // ✅ sr should match the backend key
-          { data: 'id' },
-          { data: 'Full_name' },
-          { data: 'Property' },
-          { data: 'Rent' },
-          { data: 'Total Dues' },
-          { data: 'Last Payment' },
-          { data: 'Payment Settled till' },
-          { data: null }
+        { data: null, defaultContent: '', orderable: false }, // checkbox
+        { data: 'sr' },
+        { data: 'date' },
+        { data: 'time' },
+        { data: 'tenant_name' },
+        { data: 'room' },
+        { data: 'property' },
+        { data: 'amount' },
+        { data: 'for' },
+        { data: null }
       ],
       columnDefs: [
         {
-          // For Responsive
-           className: 'control',
-          orderable: false,
-          responsivePriority: 2,
-          targets: 0
-        },
-        {
           // For Checkboxes
-          targets: 1,
+          targets: 0,
           orderable: false,
           searchable: false,
           responsivePriority: 3,
@@ -76,72 +68,52 @@ document.addEventListener('DOMContentLoaded', function (e) {
             selectAllRender: '<input type="checkbox" class="form-check-input">'
           }
         },
-        // {
-        //   targets: 2,
-        //   searchable: false,
-        //   visible: false
-        // },
         {
-          // Avatar image/badge, Name and post
-         targets: 3,  // ID column
-    render: function (data, type, full, meta) {
-      return `<a href="/landlord/expense-view/${data}/" class="text-primary">${data}</a>`;
-    
-    }
+          targets: 2,
+          render: function (data, type) {
+            if (type !== 'display' || !data) return data;
+            const date = new Date(data + 'T00:00:00');
+            return Number.isNaN(date.getTime())
+              ? data
+              : date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+          }
         },
         {
-          responsivePriority: 1,
-          targets: 4
+          targets: 3,
+          render: function (data, type) {
+            if (type !== 'display' || !data) return data;
+            const [hours, minutes] = data.split(':');
+            const time = new Date();
+            time.setHours(Number(hours), Number(minutes), 0, 0);
+            return time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+          }
         },
         {
-          // Label
-          targets: -2,
-          render: function (data, type, full, meta) {
-            const statusNumber = full.status;
-            const statuses = {
-              1: { title: 'Current', class: 'bg-label-primary' },
-              2: { title: 'Professional', class: 'bg-label-success' },
-              3: { title: 'Rejected', class: 'bg-label-danger' },
-              4: { title: 'Resigned', class: 'bg-label-warning' },
-              5: { title: 'Applied', class: 'bg-label-info' }
-            };
-
-            if (typeof statuses[statusNumber] === 'undefined') {
-              return data;
-            }
-
-            return `
-              <span class="badge ${statuses[statusNumber].class}">
-                ${statuses[statusNumber].title}
-              </span>
-            `;
+          targets: 7,
+          render: function (data, type) {
+            const amount = Number(data) || 0;
+            return type === 'display' ? amount.toFixed(2) : amount;
           }
         },
         {
           // Actions
           targets: -1,
-          title: 'Actions',
+          title: 'Action',
           orderable: false,
           searchable: false,
           render: function (data, type, full, meta) {
             return (
-              '<div class="d-inline-block">' +
-              '<a href="javascript:;" class="btn btn-icon btn-text-secondary rounded-pill waves-effect dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="icon-base ti tabler-dots-vertical"></i></a>' +
-              '<ul class="dropdown-menu dropdown-menu-end m-0">' +
-              '<li><a href="javascript:;" class="dropdown-item">Details</a></li>' +
-              '<li><a href="javascript:;" class="dropdown-item">Archive</a></li>' +
-              '<div class="dropdown-divider"></div>' +
-              '<li><a href="javascript:;" class="dropdown-item text-danger delete-record">Delete</a></li>' +
-              '</ul>' +
-              '</div>' +
-              '<a href="javascript:;" class="btn btn-icon btn-text-secondary rounded-pill waves-effect item-edit"><i class="icon-base ti tabler-pencil"></i></a>'
+              `<div class="d-inline-flex gap-1">
+                <a href="/landlord/expense-view/${encodeURIComponent(full.id)}/" class="btn btn-sm btn-outline-primary">View</a>
+                <a href="/landlord/expense-update/${full.pk}/" class="btn btn-sm btn-outline-secondary">Edit</a>
+              </div>`
             );
           }
         }
       ],
       select: {
         style: 'multi',
-        selector: 'td:nth-child(2)'
+        selector: 'td:nth-child(1)'
       },
       order: [[2, 'desc']],
       layout: {
@@ -163,7 +135,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-printer me-1"></i>Print</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -215,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-text me-1"></i>Csv</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -252,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-spreadsheet me-1"></i>Excel</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -289,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-description me-1"></i>Pdf</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -326,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<i class="icon-base ti tabler-copy me-1"></i>Copy`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
                             if (inner.length <= 0) return inner;
@@ -401,43 +373,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
           last: '<i class="icon-base ti tabler-chevrons-right scaleX-n1-rtl icon-18px"></i>'
         }
       },
-      responsive: {
-        details: {
-          display: DataTable.Responsive.display.modal({
-            header: function (row) {
-              const data = row.data();
-              return 'Details of ' + data['full_name'];
-            }
-          }),
-          type: 'column',
-          renderer: function (api, rowIdx, columns) {
-            const data = columns
-              .map(function (col) {
-                return col.title !== '' // Do not show row in modal popup if title is blank (for check box)
-                  ? `<tr data-dt-row="${col.rowIndex}" data-dt-column="${col.columnIndex}">
-                      <td>${col.title}:</td>
-                      <td>${col.data}</td>
-                    </tr>`
-                  : '';
-              })
-              .join('');
-
-            if (data) {
-              const div = document.createElement('div');
-              div.classList.add('table-responsive');
-              const table = document.createElement('table');
-              div.appendChild(table);
-              table.classList.add('table');
-              table.classList.add('datatables-basic');
-              const tbody = document.createElement('tbody');
-              tbody.innerHTML = data;
-              table.appendChild(tbody);
-              return div;
-            }
-            return false;
-          }
-        }
-      }
     });
 
     // Add New record

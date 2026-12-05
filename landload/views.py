@@ -2,13 +2,14 @@ import calendar
 from django.shortcuts import render,get_object_or_404,redirect
 from django.urls import reverse
 from .models import Property,Rooms,Tenant,TenentProfileVerify,Payment,FinancialBreakdown,\
-    FinancialOtherModel,PropertyImage,PropertyDocument,TenantDocument,Expenses,EmailSettings,Country,LandlordProfile,LandloadDoucment
+    FinancialOtherModel,PropertyImage,PropertyDocument,TenantDocument,Expenses,Deposit,Discount,EmailSettings,Country,LandlordProfile,LandloadDoucment
 from .forms import PropertyForm,PropertyReadOnlyForm,RoomsForm,TenantForm,TenantReadOnlyForm,TenantInviteForm,PaymentForm,\
     PaymentReadOnlyForm,FinancialBreakdownform,MultiImageForm,FinancialBreakdownReadOnlyform,MultiImageReadOnlyForm,ExpensesForm,\
-    ExpensesReadOnlyForm,TenantStep1Form,EmailSettingsForm,LandlordProfileForm,IdProffForm
+    ExpensesReadOnlyForm,DepositForm,DepositReadOnlyForm,DiscountForm,TenantStep1Form,EmailSettingsForm,LandlordProfileForm,IdProffForm
 from .forms import ManagerTenantForm, ManagerTenantDocumentsForm
 from django.db.models import Q
 from django.contrib import messages
+from django.core.mail import send_mail
 from django.views.decorators.csrf import csrf_exempt
 from babel.numbers import get_currency_symbol
 
@@ -976,22 +977,53 @@ def listing_list(request):
 @login_required(login_url='/')
 def payment_list(request):
     data = []
-    # print('*'*1000)
-    tenant_qs  = Payment.objects.filter(landload=request.user,is_active=True)
-    for i, obj in enumerate(tenant_qs, start=1):
+    payments = Payment.objects.filter(
+        landload=request.user, is_active=True
+    )
+    start_date = parse_date(request.GET.get('start_date', ''))
+    end_date = parse_date(request.GET.get('end_date', ''))
+    if start_date:
+        payments = payments.filter(paid_date__gte=start_date)
+    if end_date:
+        payments = payments.filter(paid_date__lte=end_date)
+    property_ids = [value for value in request.GET.get('properties', '').split(',') if value.isdigit()]
+    room_ids = [value for value in request.GET.get('rooms', '').split(',') if value.isdigit()]
+    tenant_names = [value for value in request.GET.get('tenants', '').split('|') if value]
+    if property_ids:
+        payments = payments.filter(property_id__in=property_ids)
+    if room_ids:
+        payments = payments.filter(room_id__in=room_ids)
+    if tenant_names:
+        payments = payments.filter(tenant_name__in=tenant_names)
+    total_amount = payments.aggregate(total=Sum('amount'))['total'] or 0
+    total_count = payments.count()
+    payments = payments.select_related('property', 'room').order_by('-paid_date', '-paid_time', '-id')
+    tenant_emails = {}
+    for tenant in Tenant.objects.filter(landload=request.user).select_related('user'):
+        if tenant.user:
+            tenant_emails[(tenant.property_id, tenant.user.get_full_name().strip().casefold())] = tenant.user.email
+    for i, obj in enumerate(payments, start=1):
+        try:
+            proof_url = obj.proof.url if obj.proof else ''
+        except ValueError:
+            proof_url = ''
         data.append({
-            'responsive_id':"",
-            'sr':i,
-            'id':obj.custom_id,
-            'Full_name':obj.tenant_name,
-            'Property': str(obj.property.property_name),
-            'Rent': "---",
-            'Total Dues': "---",
-            'Last Payment': "---",
-            'Payment Settled till': "---",
+            'sr': i,
+            'id': obj.custom_id,
+            'pk': obj.pk,
+            'date': obj.paid_date.isoformat(),
+            'time': obj.paid_time.strftime('%H:%M:%S') if obj.paid_time else '',
+            'tenant_name': obj.tenant_name,
+            'room': obj.room.room_code,
+            'property': obj.property.property_name,
+            'amount': obj.amount,
+            'for': obj.m_for or obj.payment_type,
+            'tenant_email': tenant_emails.get((obj.property_id, obj.tenant_name.strip().casefold()), ''),
+            'proof_url': proof_url,
+            'comment_reference': obj.comment_reference,
         })
 
-    return JsonResponse({'data': data}) 
+    return JsonResponse({'data': data, 'total_amount': round(float(total_amount), 2), 'total_count': total_count}) 
 
 @login_required(login_url='/')
 def tenant_list(request):
@@ -1198,9 +1230,67 @@ def tenant_available_rooms(request):
 @login_required(login_url='/')
 def get_room(request):
     category_id = request.GET.get('category_id')
-    existing_rooms = Rooms.objects.filter(property_id=category_id).values('id', 'room_code')
+    existing_rooms = Rooms.objects.filter(property_id=category_id, property__landload=request.user,
+                                          property__is_active=True).values('id', 'room_code')
     # symbole = Country.objects.get(code=category_id)
     return JsonResponse({'existing_rooms': list(existing_rooms)})
+
+
+@login_required(login_url='/')
+def payment_tenants(request):
+    property_id = request.GET.get('property_id')
+    room_id = request.GET.get('room_id')
+    property_obj = get_object_or_404(
+        Property, pk=property_id, landload=request.user, is_active=True
+    )
+    room = get_object_or_404(Rooms, pk=room_id, property=property_obj)
+    tenants = Tenant.objects.filter(
+        landload=request.user, property=property_obj, room=room,
+        is_active=True, tenant_status='Active'
+    ).select_related('user').order_by('user__first_name', 'user__last_name')
+    return JsonResponse({'tenants': [
+        {'name': (f'{tenant.user.first_name} {tenant.user.last_name}'.strip() or tenant.user.email),
+         'move_in_date': tenant.move_in_date.isoformat() if tenant.move_in_date else ''}
+        for tenant in tenants if tenant.user
+    ]})
+
+
+@login_required(login_url='/')
+def deposit_tenants(request):
+    property_obj = get_object_or_404(
+        Property, pk=request.GET.get('property_id'), landload=request.user, is_active=True
+    )
+    room = get_object_or_404(Rooms, pk=request.GET.get('room_id'), property=property_obj)
+    tenants = Tenant.objects.filter(
+        landload=request.user, property=property_obj, room=room,
+        is_active=True, tenant_status='Active'
+    ).select_related('user').order_by('user__first_name', 'user__last_name')
+    return JsonResponse({'tenants': [
+        {
+            'id': tenant.id,
+            'name': (f'{tenant.user.first_name} {tenant.user.last_name}'.strip() or tenant.user.email)
+            if tenant.user else tenant.custom_id,
+        }
+        for tenant in tenants
+    ]})
+
+
+@login_required(login_url='/')
+def discount_tenants(request):
+    property_obj = get_object_or_404(
+        Property, pk=request.GET.get('property_id'), landload=request.user, is_active=True
+    )
+    room = get_object_or_404(Rooms, pk=request.GET.get('room_id'), property=property_obj)
+    tenants = Tenant.objects.filter(
+        landload=request.user, property=property_obj, room=room,
+        is_active=True, tenant_status='Active'
+    ).select_related('user').order_by('user__first_name', 'user__last_name')
+    return JsonResponse({'tenants': [
+        {'id': tenant.id,
+         'name': (f'{tenant.user.first_name} {tenant.user.last_name}'.strip() or tenant.user.email)
+         if tenant.user else tenant.custom_id}
+        for tenant in tenants
+    ]})
 
 @login_required(login_url='/')
 def tenant_view(request,id):
@@ -1219,6 +1309,62 @@ def tenant_dashboard(request,id):
     return render(request,'landload/view_tenant_dashboad.html',{'form':form,'tenant_id':id,'tenant_obj':tenant_obj,'more_fun':True,
                                                       'saved_model_id': tenant_obj.room.id if tenant_obj.room else None,
     'saved_property_id': tenant_obj.property.id if tenant_obj.property else None,'property':property,'is_tenant':True})
+
+@login_required(login_url='/')
+def tenant_move_out(request, id):
+    tenant_obj = get_object_or_404(
+        Tenant.objects.select_related('user', 'property', 'room'),
+        pk=id, landload=request.user,
+    )
+    today = localdate()
+    payments = Payment.objects.filter(
+        landload=request.user, property=tenant_obj.property, is_active=True,
+        tenant_name__iexact=f'{tenant_obj.user.first_name} {tenant_obj.user.last_name}'.strip(),
+    ) if tenant_obj.property and tenant_obj.user else Payment.objects.none()
+    latest_payment = payments.order_by('-paid_date', '-paid_time', '-id').first()
+
+    # Match the tenant list's current-period rent balance calculation.
+    balance_due = 0
+    if tenant_obj.tenant_status == 'Active' and tenant_obj.rent > 0 and tenant_obj.property and (not tenant_obj.move_in_date or tenant_obj.move_in_date <= today):
+        try:
+            frequency = tenant_obj.property.financials.collect_rent
+        except FinancialBreakdown.DoesNotExist:
+            frequency = 'Monthly'
+        if frequency == 'Weekly':
+            days_since_move_in = (today - tenant_obj.move_in_date).days if tenant_obj.move_in_date else today.weekday()
+            period_start = today - datetime.timedelta(days=days_since_move_in % 7)
+        else:
+            due_day = tenant_obj.move_in_date.day if tenant_obj.move_in_date else 1
+            last_day = calendar.monthrange(today.year, today.month)[1]
+            period_start = today.replace(day=min(due_day, last_day))
+        if today >= period_start:
+            paid = payments.filter(m_for='Rent WS', paid_date__gte=period_start, paid_date__lte=today).aggregate(total=Sum('amount'))['total'] or 0
+            balance_due = round(max(tenant_obj.rent - paid, 0), 2)
+
+    if request.method == 'POST':
+        move_out_date = parse_date(request.POST.get('move_out_date', ''))
+        notice_accepted = request.POST.get('notice_accepted')
+        if not move_out_date:
+            messages.error(request, 'Enter a valid move-out date.')
+        elif move_out_date < (tenant_obj.move_in_date or move_out_date):
+            messages.error(request, 'Move-out date cannot be before the move-in date.')
+        elif notice_accepted not in ('yes', 'no'):
+            messages.error(request, 'Choose whether the notice period is accepted.')
+        else:
+            tenant_obj.move_out_date = move_out_date
+            tenant_obj.move_out_notice_accepted = notice_accepted == 'yes'
+            tenant_obj.tenant_status = 'Moved out'
+            tenant_obj.is_active = False
+            tenant_obj.save(update_fields=['move_out_date', 'move_out_notice_accepted', 'tenant_status', 'is_active'])
+            messages.success(request, 'Tenant move-out has been recorded.')
+            return redirect('landload:tenant')
+
+    landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
+    symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
+    return render(request, 'landload/tenant_move_out.html', {
+        'tenant_obj': tenant_obj, 'balance_due': balance_due, 'latest_payment': latest_payment,
+        'symbol': symbol, 'today': today,
+    })
 
 @login_required(login_url='/')
 def tenant_update(request,id):
@@ -1309,7 +1455,7 @@ def tenant_invite_add(request):
     return render(request,'landload/add_invite_tenant.html',{'form':form,'property':property,'is_tenant':True})
 
 @login_required(login_url='/')
-def dues(request):
+def payment(request):
     query = request.GET.get('q', '')
     dues = Payment.objects.filter(landload=request.user,is_active=True)
     if query:
@@ -1319,71 +1465,147 @@ def dues(request):
             Q(property__landlord_name__icontains=query) |
             Q(property__property_name__icontains=query)
         )
-    return render(request,'landload/dues.html',{'dues':dues,'search_field':True,'is_payment':True})    
+    landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
+    currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
+    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
+    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_code')
+    payment_tenants = list(Payment.objects.filter(landload=request.user, is_active=True)
+                          .values_list('tenant_name', flat=True).distinct().order_by('tenant_name'))
+    return render(request,'landload/dues.html',{
+        'dues':dues,'search_field':True,'is_payment':True, 'symbol':currency_symbol,
+        'properties': properties, 'rooms': rooms, 'payment_tenants': payment_tenants,
+    })
+
 
 @login_required(login_url='/')
-def dues_add(request):
+def payment_send_message(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    payment_obj = get_object_or_404(Payment.objects.select_related('property'), pk=pk, landload=request.user, is_active=True)
+    tenant = next((candidate for candidate in Tenant.objects.filter(
+        landload=request.user, property=payment_obj.property,
+    ).select_related('user') if candidate.user and
+        candidate.user.get_full_name().strip().casefold() == payment_obj.tenant_name.strip().casefold()), None)
+    if not tenant or not tenant.user or not tenant.user.email:
+        return JsonResponse({'error': 'The tenant does not have an email address on their account.'}, status=400)
+    message_body = (request.POST.get('message') or '').strip()
+    if not message_body:
+        return JsonResponse({'error': 'Enter a message before sending.'}, status=400)
+    tenant_name = tenant.user.get_full_name().strip() or tenant.user.email
+    try:
+        send_mail(
+            f'Message about payment {payment_obj.custom_id}',
+            f'Hello {tenant_name},\n\n{message_body}\n\nRegarding payment {payment_obj.custom_id}.',
+            None, [tenant.user.email], fail_silently=False,
+        )
+    except Exception:
+        return JsonResponse({'error': 'The message could not be sent. Check the email configuration and try again.'}, status=500)
+    return JsonResponse({'success': True, 'message': f'Message sent to {tenant.user.email}.'})
+
+
+@login_required(login_url='/')
+def payment_comment_reference(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    payment_obj = get_object_or_404(Payment, pk=pk, landload=request.user, is_active=True)
+    payment_obj.comment_reference = (request.POST.get('comment_reference') or '').strip()
+    payment_obj.save(update_fields=['comment_reference'])
+    return JsonResponse({'success': True, 'message': 'Comment/reference saved.'})
+
+@login_required(login_url='/')
+def payment_add(request):
     property = Property.objects.filter(landload=request.user,is_active=True)
-    form = PaymentForm()
+    form = PaymentForm(landlord=request.user)
     if request.method == "POST":
         post_data = request.POST.copy()
-        # print('post')
-        # print(request.POST)
-        post_data['landload']=request.user
-        post_data['is_active']=True
-        form = PaymentForm(post_data,request.FILES)
+        form = PaymentForm(post_data, request.FILES, landlord=request.user)
         if form.is_valid():
-            # form['landload']=request.user
-       
-            property_obj=form.save()
+            property_obj = form.save(commit=False)
+            property_obj.landload = request.user
+            property_obj.is_active = True
+            property_obj.save()
             messages.success(request, f'Record has been Created successfully!')
-            return redirect('landload:dues')
+            return redirect('landload:payment')
         else:
             # print('errr',form.errors)
             error_messages = '<br>'.join(
                 [f"{error}" for field_errors in form.errors.values() for error in field_errors]
             )
             messages.error(request, mark_safe(error_messages))
-    return render(request,'landload/add_dues.html',{'form':form,'property':property,'is_payment':True})
+    selected_property_id = form.data.get('property') if form.is_bound else None
+    if not selected_property_id:
+        selected_property_id = None
+    try:
+        selected_property_id = int(selected_property_id) if selected_property_id else None
+    except (TypeError, ValueError):
+        selected_property_id = None
+    selected_room_id = form.data.get('room') if form.is_bound else None
+    try:
+        selected_room_id = int(selected_room_id) if selected_room_id else None
+    except (TypeError, ValueError):
+        selected_room_id = None
+    rooms = Rooms.objects.filter(property_id=selected_property_id, property__landload=request.user) if selected_property_id else Rooms.objects.none()
+    return render(request,'landload/add_dues.html',{
+        'form':form, 'property':property, 'rooms':rooms, 'is_payment':True,
+        'selected_property_id':selected_property_id, 'selected_room_id':selected_room_id,
+        'selected_tenant_name':form.data.get('tenant_name', '') if form.is_bound else '',
+        'selected_period_start':form.data.get('period_start', '') if form.is_bound else '',
+    })
 
 @login_required(login_url='/')
-def dues_view(request,id):
+def payment_view(request,id):
     property = Property.objects.filter(landload=request.user,is_active=True)
     property_obj = get_object_or_404(Payment, custom_id=id)
-    form = PaymentReadOnlyForm(instance=property_obj)
+    form = PaymentReadOnlyForm(instance=property_obj, landlord=request.user)
     rooms=Rooms.objects.filter(property=property_obj.property)
     return render(request,'landload/add_dues.html',{'form':form,'property_id':id,'property_obj':property_obj,'more_fun':True,'property':property,
                                                     'rooms':rooms,'is_payment':True})
 
 @login_required(login_url='/')
-def dues_update(request,id):
+def payment_update(request,id):
     property = Property.objects.filter(landload=request.user,is_active=True)
     property_obj = get_object_or_404(Payment, pk=id)
-    rooms=Rooms.objects.filter(property=property_obj.property)
     if request.method == 'POST':
         post_data = request.POST.copy()
-        post_data['landload']=request.user
-        post_data['is_active']=True
-        form = PaymentForm(post_data, request.FILES, instance=property_obj)
+        form = PaymentForm(post_data, request.FILES, instance=property_obj, landlord=request.user)
         if form.is_valid():
-            obj=form.save()
+            obj = form.save(commit=False)
+            obj.landload = request.user
+            obj.is_active = True
+            obj.save()
             
 
             messages.success(request, f'Record has been updated successfully!')
-            return redirect('landload:dues')
+            return redirect('landload:payment')
         else:
             error_messages = '<br>'.join(
                 [f"{error}" for field_errors in form.errors.values() for error in field_errors]
             )
             messages.error(request, mark_safe(error_messages))
     else:
-        form = PaymentForm(instance=property_obj)
-    return render(request,'landload/add_dues.html',{'form':form,'property_id':id,'property_obj':property_obj,'property':property,
-                                                    'rooms':rooms,'is_payment':True})
+        form = PaymentForm(instance=property_obj, landlord=request.user)
+    selected_property_id = form.data.get('property') if form.is_bound else property_obj.property_id
+    selected_room_id = form.data.get('room') if form.is_bound else property_obj.room_id
+    try:
+        selected_property_id = int(selected_property_id) if selected_property_id else None
+    except (TypeError, ValueError):
+        selected_property_id = None
+    try:
+        selected_room_id = int(selected_room_id) if selected_room_id else None
+    except (TypeError, ValueError):
+        selected_room_id = None
+    rooms = Rooms.objects.filter(property_id=selected_property_id, property__landload=request.user) if selected_property_id else Rooms.objects.none()
+    return render(request,'landload/add_dues.html',{
+        'form':form, 'property_id':id, 'property_obj':property_obj, 'property':property,
+        'rooms':rooms, 'is_payment':True, 'selected_property_id':selected_property_id,
+        'selected_room_id':selected_room_id,
+        'selected_tenant_name':form.data.get('tenant_name', property_obj.tenant_name) if form.is_bound else property_obj.tenant_name,
+        'selected_period_start':form.data.get('period_start', '') if form.is_bound else (property_obj.period_start.isoformat() if property_obj.period_start else ''),
+    })
 
 
 @login_required(login_url='/')
-def deactivate_dues(request,id):
+def deactivate_payment(request,id):
     obj=Payment.objects.get(custom_id=id)
     obj.is_active=False
     obj.save()
@@ -1407,18 +1629,14 @@ def expense(request):
 @login_required(login_url='/')
 def expense_add(request):
     property = Property.objects.filter(landload=request.user,is_active=True)
-    form = ExpensesForm()
+    form = ExpensesForm(landlord=request.user)
     if request.method == "POST":
-        post_data = request.POST.copy()
-        # print('post')
-        # print(request.POST)
-        post_data['landload']=request.user
-        post_data['is_active']=True
-        form = ExpensesForm(post_data,request.FILES)
+        form = ExpensesForm(request.POST, request.FILES, landlord=request.user)
         if form.is_valid():
-            # form['landload']=request.user
-       
-            property_obj=form.save()
+            expense_obj = form.save(commit=False)
+            expense_obj.landload = request.user
+            expense_obj.is_active = True
+            expense_obj.save()
             messages.success(request, f'Expense has been Created successfully!')
             return redirect('landload:expense')
         else:
@@ -1427,47 +1645,82 @@ def expense_add(request):
                 [f"{error}" for field_errors in form.errors.values() for error in field_errors]
             )
             messages.error(request, mark_safe(error_messages))
-    return render(request,'landload/add_expense.html',{'form':form,'property':property,'is_expence':True})
+    selected_property_id = form.data.get('property') if form.is_bound else None
+    try:
+        selected_property_id = int(selected_property_id) if selected_property_id else None
+    except (TypeError, ValueError):
+        selected_property_id = None
+    selected_room_id = form.data.get('room') if form.is_bound else None
+    try:
+        selected_room_id = int(selected_room_id) if selected_room_id else None
+    except (TypeError, ValueError):
+        selected_room_id = None
+    rooms = Rooms.objects.filter(property_id=selected_property_id, property__landload=request.user) if selected_property_id else Rooms.objects.none()
+    return render(request, 'landload/add_expense.html', {
+        'form': form, 'property': property, 'rooms': rooms, 'is_expence': True,
+        'selected_property_id': selected_property_id, 'selected_room_id': selected_room_id,
+        'selected_tenant_name': form.data.get('tenant_name', '') if form.is_bound else '',
+        'selected_period_start': form.data.get('period_start', '') if form.is_bound else '',
+    })
 
 @login_required(login_url='/')
 def expense_view(request,id):
     property = Property.objects.filter(landload=request.user,is_active=True)
-    property_obj = get_object_or_404(Expenses, custom_id=id)
-    form = ExpensesReadOnlyForm(instance=property_obj)
+    property_obj = get_object_or_404(Expenses, custom_id=id, landload=request.user)
+    form = ExpensesReadOnlyForm(instance=property_obj, landlord=request.user)
     rooms=Rooms.objects.filter(property=property_obj.property)
-    return render(request,'landload/add_expense.html',{'form':form,'property_id':id,'property_obj':property_obj,'more_fun':True,'property':property,
-                                                    'rooms':rooms,'is_expence':True})
+    return render(request, 'landload/add_expense.html', {
+        'form': form, 'property_id': id, 'property_obj': property_obj, 'more_fun': True,
+        'property': property, 'rooms': rooms, 'is_expence': True,
+        'selected_property_id': property_obj.property_id, 'selected_room_id': property_obj.room_id,
+        'selected_tenant_name': property_obj.tenant_name,
+        'selected_period_start': property_obj.period_start.isoformat() if property_obj.period_start else '',
+    })
 
 @login_required(login_url='/')
 def expense_update(request,id):
     property = Property.objects.filter(landload=request.user,is_active=True)
-    property_obj = get_object_or_404(Expenses, pk=id)
-    # rooms=Rooms.objects.filter(property=property_obj.property)
+    property_obj = get_object_or_404(Expenses, pk=id, landload=request.user)
     if request.method == 'POST':
-        post_data = request.POST.copy()
-        post_data['landload']=request.user
-        post_data['is_active']=True
-        form = ExpensesForm(post_data, request.FILES, instance=property_obj)
+        form = ExpensesForm(request.POST, request.FILES, instance=property_obj, landlord=request.user)
         if form.is_valid():
-            obj=form.save()
-            
+            obj = form.save(commit=False)
+            obj.landload = request.user
+            obj.is_active = True
+            obj.save()
 
             messages.success(request, f'Expenses has been updated successfully!')
-            return redirect('landload:dues')
+            return redirect('landload:expense')
         else:
             error_messages = '<br>'.join(
                 [f"{error}" for field_errors in form.errors.values() for error in field_errors]
             )
             messages.error(request, mark_safe(error_messages))
     else:
-        form = ExpensesForm(instance=property_obj)
-    return render(request,'landload/add_expense.html',{'form':form,'property_id':id,'property_obj':property_obj,'property':property,
-                                                    'is_expence':True})
+        form = ExpensesForm(instance=property_obj, landlord=request.user)
+    selected_property_id = form.data.get('property') if form.is_bound else property_obj.property_id
+    selected_room_id = form.data.get('room') if form.is_bound else property_obj.room_id
+    try:
+        selected_property_id = int(selected_property_id) if selected_property_id else None
+    except (TypeError, ValueError):
+        selected_property_id = None
+    try:
+        selected_room_id = int(selected_room_id) if selected_room_id else None
+    except (TypeError, ValueError):
+        selected_room_id = None
+    rooms = Rooms.objects.filter(property_id=selected_property_id, property__landload=request.user) if selected_property_id else Rooms.objects.none()
+    return render(request, 'landload/add_expense.html', {
+        'form': form, 'property_id': id, 'property_obj': property_obj, 'property': property,
+        'rooms': rooms, 'is_expence': True, 'selected_property_id': selected_property_id,
+        'selected_room_id': selected_room_id,
+        'selected_tenant_name': form.data.get('tenant_name', property_obj.tenant_name) if form.is_bound else property_obj.tenant_name,
+        'selected_period_start': form.data.get('period_start', '') if form.is_bound else (property_obj.period_start.isoformat() if property_obj.period_start else ''),
+    })
 
 
 @login_required(login_url='/')
 def deactivate_expense(request,id):
-    obj=Expenses.objects.get(custom_id=id)
+    obj=get_object_or_404(Expenses, custom_id=id, landload=request.user)
     obj.is_active=False
     obj.save()
     return JsonResponse(True,safe=False)
@@ -1475,22 +1728,234 @@ def deactivate_expense(request,id):
 @login_required(login_url='/')
 def expenses_list(request):
     data = []
-    # print('*'*1000)
-    tenant_qs  = Expenses.objects.filter(landload=request.user,is_active=True)
-    for i, obj in enumerate(tenant_qs, start=1):
+    expenses = Expenses.objects.filter(
+        landload=request.user, is_active=True
+    ).select_related('property', 'room').order_by('-paid_date', '-paid_time', '-id')
+    for i, obj in enumerate(expenses, start=1):
         data.append({
-            'responsive_id':"",
-            'sr':i,
-            'id':obj.custom_id,
-            'Full_name':obj.tenant_name,
-            'Property': str(obj.property.property_name),
-            'Rent': "---",
-            'Total Dues': "---",
-            'Last Payment': "---",
-            'Payment Settled till': "---",
+            'sr': i,
+            'id': obj.custom_id,
+            'pk': obj.pk,
+            'date': obj.paid_date.isoformat(),
+            'time': obj.paid_time.strftime('%H:%M:%S') if obj.paid_time else '',
+            'tenant_name': obj.tenant_name,
+            'room': obj.room.room_code,
+            'property': obj.property.property_name,
+            'amount': obj.amount,
+            'for': obj.m_for or obj.payment_type,
         })
 
     return JsonResponse({'data': data}) 
+
+
+@login_required(login_url='/')
+def deposit(request):
+    deposits = Deposit.objects.filter(landload=request.user, is_active=True).select_related(
+        'tenant__user', 'property', 'room'
+    ).order_by('-payment_date', '-id')
+    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
+    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_code')
+    tenants = Tenant.objects.filter(
+        landload=request.user, deposit_records__is_active=True
+    ).select_related('user').distinct().order_by('user__first_name', 'user__last_name')
+    return render(request, 'landload/deposit.html', {
+        'deposits': deposits, 'properties': properties, 'rooms': rooms,
+        'deposit_tenants': tenants, 'is_deposit': True,
+    })
+
+
+@login_required(login_url='/')
+def deposit_add(request):
+    form = DepositForm(request.POST or None, request.FILES or None, landlord=request.user)
+    if request.method == 'POST' and form.is_valid():
+        obj = form.save(commit=False)
+        obj.landload = request.user
+        obj.is_active = True
+        obj.save()
+        messages.success(request, 'Deposit recorded successfully.')
+        return redirect('landload:deposit')
+    property_id = form.data.get('property') if form.is_bound else None
+    room_id = form.data.get('room') if form.is_bound else None
+    try:
+        property_id = int(property_id) if property_id else None
+    except (TypeError, ValueError):
+        property_id = None
+    try:
+        room_id = int(room_id) if room_id else None
+    except (TypeError, ValueError):
+        room_id = None
+    tenant_id = form.data.get('tenant') if form.is_bound else None
+    properties = Property.objects.filter(landload=request.user, is_active=True)
+    rooms = form.fields['room'].queryset
+    return render(request, 'landload/add_deposit.html', {
+        'form': form, 'property': properties, 'rooms': rooms, 'is_deposit': True,
+        'selected_property_id': property_id, 'selected_room_id': room_id,
+        'selected_tenant_id': tenant_id,
+    })
+
+
+@login_required(login_url='/')
+def deposit_view(request, pk):
+    obj = get_object_or_404(Deposit, pk=pk, landload=request.user, is_active=True)
+    form = DepositReadOnlyForm(instance=obj, landlord=request.user)
+    return render(request, 'landload/add_deposit.html', {
+        'form': form, 'property': Property.objects.filter(landload=request.user, is_active=True),
+        'rooms': form.fields['room'].queryset, 'deposit_obj': obj,
+        'selected_property_id': obj.property_id, 'selected_room_id': obj.room_id,
+        'selected_tenant_id': obj.tenant_id,
+        'more_fun': True, 'is_deposit': True,
+    })
+
+
+@login_required(login_url='/')
+def deposit_update(request, pk):
+    obj = get_object_or_404(Deposit, pk=pk, landload=request.user, is_active=True)
+    form = DepositForm(request.POST or None, request.FILES or None, instance=obj, landlord=request.user)
+    if request.method == 'POST' and form.is_valid():
+        updated = form.save(commit=False)
+        updated.landload = request.user
+        updated.save()
+        messages.success(request, 'Deposit updated successfully.')
+        return redirect('landload:deposit')
+    property_id = form.data.get('property') if form.is_bound else obj.property_id
+    room_id = form.data.get('room') if form.is_bound else obj.room_id
+    try:
+        property_id = int(property_id) if property_id else None
+    except (TypeError, ValueError):
+        property_id = None
+    try:
+        room_id = int(room_id) if room_id else None
+    except (TypeError, ValueError):
+        room_id = None
+    tenant_id = form.data.get('tenant') if form.is_bound else obj.tenant_id
+    return render(request, 'landload/add_deposit.html', {
+        'form': form, 'property': Property.objects.filter(landload=request.user, is_active=True),
+        'rooms': form.fields['room'].queryset, 'deposit_obj': obj,
+        'selected_property_id': property_id, 'selected_room_id': room_id,
+        'selected_tenant_id': tenant_id,
+        'is_deposit': True,
+    })
+
+
+@login_required(login_url='/')
+def deposit_delete(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    obj = get_object_or_404(Deposit, pk=pk, landload=request.user, is_active=True)
+    obj.is_active = False
+    obj.save(update_fields=['is_active'])
+    messages.success(request, 'Deposit record deleted.')
+    return redirect('landload:deposit')
+
+
+@login_required(login_url='/')
+def deposit_mark_closed(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    obj = get_object_or_404(Deposit, pk=pk, landload=request.user, is_active=True)
+    if obj.status != 'Closed':
+        obj.status = 'Closed'
+        obj.save(update_fields=['status'])
+        messages.success(request, f'Deposit {obj.custom_id} marked closed.')
+    return redirect('landload:deposit')
+
+
+@login_required(login_url='/')
+def deposit_mark_open(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    obj = get_object_or_404(Deposit, pk=pk, landload=request.user, is_active=True)
+    if obj.status != 'Open':
+        obj.status = 'Open'
+        obj.save(update_fields=['status'])
+        messages.success(request, f'Deposit {obj.custom_id} marked open.')
+    return redirect('landload:deposit')
+
+
+@login_required(login_url='/')
+def deposit_send_message(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    obj = get_object_or_404(
+        Deposit.objects.select_related('tenant__user'), pk=pk,
+        landload=request.user, is_active=True
+    )
+    message_body = (request.POST.get('message') or '').strip()
+    if not message_body:
+        messages.error(request, 'Enter a message before sending.')
+    elif not obj.tenant.user or not obj.tenant.user.email:
+        messages.error(request, 'This tenant does not have an email address on their account.')
+    else:
+        tenant_name = obj.tenant.user.get_full_name().strip() or obj.tenant.user.email
+        subject = f'Message regarding deposit {obj.custom_id}'
+        body = f'Hello {tenant_name},\n\n{message_body}\n\nRegarding deposit {obj.custom_id}.'
+        try:
+            send_mail(subject, body, None, [obj.tenant.user.email], fail_silently=False)
+            messages.success(request, f'Message sent to {obj.tenant.user.email}.')
+        except Exception:
+            messages.error(request, 'The message could not be sent. Please check your email configuration and try again.')
+    return redirect('landload:deposit')
+
+
+@login_required(login_url='/')
+def discount(request):
+    discounts = Discount.objects.filter(landload=request.user, is_active=True).select_related(
+        'tenant__user', 'property', 'room'
+    ).order_by('-date', '-id')
+    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
+    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_code')
+    tenants = Tenant.objects.filter(
+        landload=request.user, discount_records__is_active=True
+    ).select_related('user').distinct().order_by('user__first_name', 'user__last_name')
+    return render(request, 'landload/discount.html', {
+        'discounts': discounts, 'properties': properties, 'rooms': rooms,
+        'discount_tenants': tenants, 'is_discount': True,
+    })
+
+
+@login_required(login_url='/')
+def discount_add(request):
+    form = DiscountForm(request.POST or None, landlord=request.user)
+    if request.method == 'POST' and form.is_valid():
+        obj = form.save(commit=False)
+        obj.landload = request.user
+        obj.is_active = True
+        obj.save()
+        messages.success(request, 'Discount applied successfully.')
+        return redirect('landload:discount')
+    return render(request, 'landload/add_discount.html', {
+        'form': form, 'is_discount': True,
+        'selected_property_id': form.data.get('property') if form.is_bound else '',
+        'selected_room_id': form.data.get('room') if form.is_bound else '',
+        'selected_tenant_id': form.data.get('tenant') if form.is_bound else '',
+    })
+
+
+@login_required(login_url='/')
+def discount_update(request, pk):
+    obj = get_object_or_404(Discount, pk=pk, landload=request.user, is_active=True)
+    form = DiscountForm(request.POST or None, instance=obj, landlord=request.user)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Discount updated successfully.')
+        return redirect('landload:discount')
+    return render(request, 'landload/add_discount.html', {
+        'form': form, 'discount_obj': obj, 'is_discount': True,
+        'selected_property_id': form.data.get('property') if form.is_bound else obj.property_id,
+        'selected_room_id': form.data.get('room') if form.is_bound else obj.room_id,
+        'selected_tenant_id': form.data.get('tenant') if form.is_bound else obj.tenant_id,
+    })
+
+
+@login_required(login_url='/')
+def discount_delete(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    obj = get_object_or_404(Discount, pk=pk, landload=request.user, is_active=True)
+    obj.is_active = False
+    obj.save(update_fields=['is_active'])
+    messages.success(request, 'Discount deleted.')
+    return redirect('landload:discount')
 
 def email_settings_view(request):
     email_settings, created = EmailSettings.objects.get_or_create(landlord=request.user)

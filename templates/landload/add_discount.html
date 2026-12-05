@@ -1,0 +1,125 @@
+{% extends 'landload/basic.html' %}
+{% load static %}
+
+{% block style %}
+<link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/forms/select/select2.min.css' %}">
+<style>
+  .select2-container--default .select2-selection--single {height:calc(1.5em + .75rem + 2px);padding:.375rem .75rem;border:1px solid #d8d6de;border-radius:.357rem}
+  .select2-container--default .select2-selection--single .select2-selection__rendered {padding:0;line-height:1.5;color:#6e6b7b}
+  .select2-container--default .select2-selection--single .select2-selection__arrow {top:5px;right:8px}
+</style>
+{% endblock style %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'landload:discount' %}">Discounts</a></li>
+      <li class="breadcrumb-item active">{% if discount_obj %}Edit Discount{% else %}Add New Discount{% endif %}</li>
+    </ol></nav>
+  </div>
+  <div class="card">
+    <div class="card-header"><h4 class="card-title mb-0">{% if discount_obj %}Edit Discount{% else %}Add New Discount{% endif %}</h4></div>
+    <div class="card-body">
+      {% if form.errors %}<div class="alert alert-danger"><strong>Please correct the highlighted fields.</strong><ul class="mb-0 mt-1">
+        {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+      </ul></div>{% endif %}
+      <div id="tenant-unavailable" class="alert alert-warning d-none" role="alert">Tenant not available for this room. Please allocate an active tenant to this room first.</div>
+      <form method="post" id="discount-form" novalidate>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-3"><label class="form-label" for="id_property">Select Property</label>{{ form.property }}</div>
+          <div class="col-md-3"><label class="form-label" for="id_room">Select Room</label>{{ form.room }}</div>
+          <div class="col-md-3"><label class="form-label" for="discount-tenant">Select Tenant</label>{{ form.tenant }}</div>
+          <div class="col-md-3"><label class="form-label" for="id_date">Date</label>{{ form.date }}</div>
+          <div class="col-md-3"><label class="form-label" for="id_discount_type">Discount Type</label>{{ form.discount_type }}</div>
+          <div class="col-md-3 recurring-field"><label class="form-label" for="id_start_date">Start Date</label>{{ form.start_date }}</div>
+          <div class="col-md-3 recurring-field"><label class="form-label" for="id_end_date">End Date</label>{{ form.end_date }}</div>
+          <div class="col-md-3"><label class="form-label" for="id_amount">Discount Amount</label>{{ form.amount }}</div>
+        </div>
+        <div class="d-flex flex-sm-row flex-column mt-3">
+          <button id="apply-discount" type="submit" class="btn btn-primary me-1 mb-1 mb-sm-0">Apply</button>
+          <a href="{% url 'landload:discount' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block scriptjs %}
+<script src="{% static 'app-assets/vendors/js/forms/select/select2.full.min.js' %}"></script>
+<script>
+$(function () {
+  const propertySelect = $('#id_property');
+  const roomSelect = $('#id_room');
+  const tenantSelect = $('#discount-tenant');
+  const selectedRoom = '{{ selected_room_id|default:"" }}';
+  const selectedTenant = '{{ selected_tenant_id|default:"" }}';
+  if ($.fn.select2) $('.select2').select2({width:'100%'});
+
+  function tenantState(available) {
+    $('#tenant-unavailable').toggleClass('d-none', available);
+    $('#apply-discount').prop('disabled', !available);
+  }
+  function loadTenants(propertyId, roomId, tenantId) {
+    tenantSelect.html('<option value="">Loading tenants…</option>').prop('disabled', true);
+    $.get('{% url "landload:discount_tenants" %}', {property_id:propertyId, room_id:roomId}, function (response) {
+      if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
+      if (!response.tenants.length) {
+        tenantSelect.html('<option value="">Tenant not available</option>').prop('disabled', true).trigger('change');
+        tenantState(false);
+        return;
+      }
+      let options = '<option value="">Select tenant</option>';
+      response.tenants.forEach(function (tenant) {
+        options += `<option value="${tenant.id}" ${String(tenant.id) === String(tenantId) ? 'selected' : ''}>${$('<div>').text(tenant.name).html()}</option>`;
+      });
+      tenantSelect.html(options).prop('disabled', false).trigger('change');
+      tenantState(true);
+    }).fail(function () {
+      tenantSelect.html('<option value="">Unable to load tenants</option>').prop('disabled', true);
+      tenantState(false);
+    });
+  }
+  function loadRooms(propertyId, roomId, tenantId) {
+    tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
+    tenantState(false);
+    if (!propertyId) {
+      roomSelect.html('<option value="">Select property first</option>').prop('disabled', true);
+      return;
+    }
+    roomSelect.html('<option value="">Loading rooms…</option>').prop('disabled', true);
+    $.get('{% url "landload:get_room" %}', {category_id:propertyId}, function (response) {
+      if (String(propertySelect.val()) !== String(propertyId)) return;
+      let options = '<option value="">Select room</option>';
+      response.existing_rooms.forEach(function (room) {
+        options += `<option value="${room.id}" ${String(room.id) === String(roomId) ? 'selected' : ''}>${$('<div>').text(room.room_code).html()}</option>`;
+      });
+      roomSelect.html(options).prop('disabled', false);
+      if (roomId) loadTenants(propertyId, roomId, tenantId);
+    }).fail(function () { roomSelect.html('<option value="">Unable to load rooms</option>').prop('disabled', true); });
+  }
+  propertySelect.on('change', function () { loadRooms(this.value, '', ''); });
+  roomSelect.on('change', function () {
+    if (this.value) loadTenants(propertySelect.val(), this.value, '');
+    else { tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true); tenantState(false); }
+  });
+  if (propertySelect.val()) loadRooms(propertySelect.val(), selectedRoom, selectedTenant);
+  else tenantState(false);
+
+  function updateRecurringFields() {
+    const recurring = $('#id_discount_type').val() === 'Recurring';
+    $('.recurring-field').toggle(recurring);
+    $('#id_start_date, #id_end_date').prop('required', recurring);
+  }
+  $('#id_discount_type').on('change', updateRecurringFields);
+  updateRecurringFields();
+  $('#discount-form').on('submit', function (event) {
+    if (!this.checkValidity()) { event.preventDefault(); event.stopPropagation(); this.classList.add('was-validated'); }
+  });
+});
+</script>
+{% endblock scriptjs %}
