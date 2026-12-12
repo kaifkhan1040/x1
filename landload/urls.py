@@ -28,6 +28,9 @@ urlpatterns = [
     path('tenant-move-out/<int:id>/', views.tenant_move_out, name='tenant_move_out'),
     
     path('payment', views.payment, name='payment'),
+    path('dues', views.dues, name='dues'),
+    path('dues-message/<int:tenant_id>/', views.dues_send_message, name='dues_send_message'),
+    path('dues-mark-loss/<int:tenant_id>/', views.dues_mark_loss, name='dues_mark_loss'),
     path('payment-add', views.payment_add, name='payment_add'),
     path('payment-view/<str:id>/', views.payment_view, name='payment_view'),
     path('payment-update/<int:id>/', views.payment_update, name='payment_update'),

@@ -32,13 +32,23 @@ document.addEventListener('DOMContentLoaded', function (e) {
   let dt_basic;
 
   if (dt_basic_table) {
+    const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
     let tableTitle = document.createElement('h5');
     tableTitle.classList.add('card-title', 'mb-0', 'text-md-start', 'text-center', 'pb-md-0', 'pb-6');
     tableTitle.innerHTML = 'Expenses';
     dt_basic = new DataTable(dt_basic_table, {
       ajax: {
                     url: '/landlord/expenses_list',
-                    dataSrc: 'data'
+                    dataSrc: 'data',
+                    data: function (params) {
+                      params.start_date = document.querySelector('#expense-start-date')?.value || '';
+                      params.end_date = document.querySelector('#expense-end-date')?.value || '';
+                      const mode = document.querySelector('#expense-view')?.value || 'date';
+                      const activeFilters = document.querySelector(`.payment-filter-view[data-filter-view="${mode}"]`);
+                      params.properties = Array.from(activeFilters?.querySelectorAll('.payment-property-filter:checked') || []).map(input => input.value).join(',');
+                      params.rooms = Array.from(activeFilters?.querySelectorAll('.payment-room-filter:checked') || []).map(input => input.value).join(',');
+                      params.tenants = Array.from(activeFilters?.querySelectorAll('.payment-tenant-filter:checked') || []).map(input => input.value).join('|');
+                    }
                 },
       columns: [
         { data: null, defaultContent: '', orderable: false }, // checkbox
@@ -378,6 +388,72 @@ document.addEventListener('DOMContentLoaded', function (e) {
     // Add New record
     // ? Remove/Update this code as per your requirements
   
+
+    const reloadExpenses = () => dt_basic.ajax.reload();
+    dt_basic.on('xhr', function (event, settings, json) {
+      if (!json) return;
+      const count = document.querySelector('#expense-total-count');
+      const amount = document.querySelector('#expense-total-amount');
+      if (count) count.textContent = Number(json.total_count || 0).toLocaleString();
+      if (amount) amount.textContent = `${currencySymbol}${Number(json.total_amount || 0).toFixed(2)}`;
+    });
+    document.querySelector('#expense-search')?.addEventListener('input', function () { dt_basic.search(this.value).draw(); });
+    ['#expense-start-date', '#expense-end-date'].forEach(selector => document.querySelector(selector)?.addEventListener('change', reloadExpenses));
+    document.querySelector('#expense-view')?.addEventListener('change', function () {
+      const mode = this.value;
+      const config = {
+        date: {columns:[0,1,2,3,4,5,6,7,8,9], order:[[2,'desc']], propertyTitle:'Property', tenantTitle:'Name'},
+        property: {columns:[0,1,2,3,6,7,9], order:[[6,'asc'],[2,'desc']], propertyTitle:'Property Name', tenantTitle:'Name'},
+        room: {columns:[0,1,5,6,7,9], order:[[6,'asc'],[5,'asc']], propertyTitle:'Property Name', tenantTitle:'Name'},
+        tenant: {columns:[0,1,4,5,6,7,9], order:[[4,'asc'],[5,'asc']], propertyTitle:'Property Name', tenantTitle:'Tenant Name'}
+      };
+      const selected = config[mode] || config.date;
+      const visible = new Set(selected.columns);
+      dt_basic.columns().every(function (index) { this.visible(visible.has(index), false); });
+      const headers = dt_basic.columns().header().toArray();
+      if (headers[6]) headers[6].textContent = selected.propertyTitle;
+      if (headers[4]) headers[4].textContent = selected.tenantTitle;
+      document.querySelectorAll('.payment-filter-view').forEach(section => section.classList.toggle('d-none', section.dataset.filterView !== mode));
+      dt_basic.order(selected.order).draw();
+      reloadExpenses();
+    });
+    document.querySelectorAll('.payment-property-filter, .payment-room-filter, .payment-tenant-filter').forEach(input => input.addEventListener('change', function () {
+      const section = this.closest('.payment-filter-view');
+      if (this.matches('.payment-property-filter')) {
+        const propertyIds = Array.from(section.querySelectorAll('.payment-property-filter:checked')).map(item => item.value);
+        section.querySelectorAll('.payment-room-filter').forEach(room => {
+          room.closest('.form-check').hidden = propertyIds.length > 0 && !propertyIds.includes(room.dataset.property);
+          if (room.closest('.form-check').hidden) room.checked = false;
+        });
+      }
+      section.querySelectorAll('.dropdown').forEach(dropdown => {
+        const count = dropdown.querySelectorAll('input[type="checkbox"]:checked').length;
+        const label = dropdown.querySelector('.payment-filter-label');
+        const defaultLabel = dropdown.querySelector('.payment-property-filter') ? 'Select property' : dropdown.querySelector('.payment-room-filter') ? 'Select room' : 'Select tenant';
+        if (label) label.textContent = count ? `${count} selected` : defaultLabel;
+      });
+      reloadExpenses();
+    }));
+    document.querySelectorAll('[data-filter-menu]').forEach(menu => menu.addEventListener('click', event => event.stopPropagation()));
+    document.querySelector('#expense-clear-filters')?.addEventListener('click', function () {
+      document.querySelector('#expense-start-date').value = '';
+      document.querySelector('#expense-end-date').value = '';
+      document.querySelector('#expense-view').value = 'date';
+      document.querySelector('#expense-search').value = '';
+      document.querySelectorAll('.payment-filter-view input[type="checkbox"]').forEach(input => { input.checked = false; input.closest('.form-check').hidden = false; });
+      document.querySelectorAll('.payment-filter-view .payment-filter-label').forEach(label => {
+        const dropdown = label.closest('.dropdown');
+        label.textContent = dropdown?.querySelector('.payment-property-filter') ? 'Select property' : dropdown?.querySelector('.payment-room-filter') ? 'Select room' : 'Select tenant';
+      });
+      document.querySelectorAll('.payment-filter-view').forEach(section => section.classList.add('d-none'));
+      dt_basic.search('');
+      dt_basic.columns().every(function () { this.visible(true, false); });
+      const headers = dt_basic.columns().header().toArray();
+      if (headers[6]) headers[6].textContent = 'Property';
+      if (headers[4]) headers[4].textContent = 'Name';
+      dt_basic.order([[2, 'desc']]);
+      reloadExpenses();
+    });
 
     //? The 'delete-record' class is necessary for the functionality of the following code.
     document.addEventListener('click', function (e) {

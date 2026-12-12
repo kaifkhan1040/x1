@@ -8,18 +8,23 @@
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/pickers/form-flat-pickr.css' %}">
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/form-validation.css' %}">
     <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/pages/app-user.css' %}">
+<style>
+    #period-field .select2-dropdown { background-color: var(--bs-body-bg); border-color: var(--bs-border-color); color: var(--bs-body-color); }
+    .select2-dropdown .select2-results__option--highlighted[aria-selected] { background-color: var(--bs-primary); color: #fff; }
+    .select2-dropdown .select2-results__option[aria-selected=true] { background-color: rgba(var(--bs-primary-rgb), .14); color: var(--bs-body-color); }
+</style>
     <style>
         .select2-container--default .select2-selection--single {
             height: calc(1.5em + .75rem + 2px);
             padding: .375rem .75rem;
-            border: 1px solid #d8d6de;
+            border: 1px solid var(--bs-border-color);
             border-radius: .357rem;
-            background-color: #fff;
+            background-color: var(--bs-body-bg);
         }
         .select2-container--default .select2-selection--single .select2-selection__rendered {
             padding: 0;
             line-height: 1.5;
-            color: #6e6b7b;
+            color: var(--bs-body-color);
         }
         .select2-container--default .select2-selection--single .select2-selection__arrow {
             top: 5px;
@@ -27,12 +32,58 @@
         }
         .select2-container--default.select2-container--focus .select2-selection--single,
         .select2-container--default.select2-container--open .select2-selection--single {
-            border-color: #7367f0;
-            box-shadow: 0 3px 10px 0 rgba(115, 103, 240, .1);
+            border-color: var(--bs-primary);
+            box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb), .2);
         }
         .select2-container--default .select2-dropdown {
-            border-color: #d8d6de;
+            border-color: var(--bs-border-color);
             border-radius: .357rem;
+            background-color: var(--bs-body-bg);
+            color: var(--bs-body-color);
+        }
+        #period-field .select2-container { width: 100% !important; }
+        #period-field .select2-container--default .select2-selection--single {
+            display: flex;
+            align-items: center;
+            height: calc(1.5em + .75rem + 2px);
+        }
+        #period-field .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 1.5; }
+        #period-field .select2-container--default .select2-selection--multiple {
+            min-height: calc(1.5em + .75rem + 2px);
+            padding: .15rem .4rem;
+            border: 1px solid var(--bs-border-color);
+            border-radius: .357rem;
+            background-color: var(--bs-body-bg);
+            color: var(--bs-body-color);
+            cursor: text;
+        }
+        #period-field .select2-container--default.select2-container--focus .select2-selection--multiple,
+        #period-field .select2-container--default.select2-container--open .select2-selection--multiple {
+            border-color: var(--bs-primary);
+            box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb), .2);
+        }
+        #period-field .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            margin-top: .2rem;
+            border: 0;
+            border-radius: .25rem;
+            background: rgba(var(--bs-primary-rgb), .16);
+            color: var(--bs-primary);
+        }
+        #period-field .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: var(--bs-primary);
+            border-right: 1px solid rgba(var(--bs-primary-rgb), .2);
+        }
+        #period-field .select2-container--default .select2-search--inline .select2-search__field {
+            color: var(--bs-body-color);
+            margin-top: .2rem;
+        }
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: var(--bs-primary);
+            color: #fff;
+        }
+        .select2-container--default .select2-results__option[aria-selected=true] {
+            background-color: rgba(var(--bs-primary-rgb), .14);
+            color: var(--bs-body-color);
         }
     </style>
     {% endblock style %}
@@ -104,7 +155,6 @@
                                             <div class="row mb-2 g-2">
                                                 <div class="col-md-3"><label class="form-label" for="id_paid_date">Date</label>{{ form.paid_date }}{% for error in form.paid_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
                                                 <div class="col-md-3"><label class="form-label" for="id_paid_time">Time</label>{{ form.paid_time }}{% for error in form.paid_time.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
-                                                <div class="col-md-3"><label class="form-label" for="id_payment_type">Type</label>{{ form.payment_type }}{% for error in form.payment_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
                                                 <div class="col-md-3"><label class="form-label" for="property_id">Property</label>
                                                     <select name="property" id="property_id" class="form-select select" {% if more_fun %}disabled{% endif %} required>
                                                         <option value="">Select property</option>
@@ -119,24 +169,27 @@
                                                     </select>
                                                     {% for error in form.room.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                                                 </div>
-                                                <div class="col-md-3"><label class="form-label" for="tenant_id">Tenant</label>{{ form.tenant_name }}{% for error in form.tenant_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
-                                                <div class="col-md-3" id="for-field"><label class="form-label" for="id_m_for">For</label>{{ form.m_for }}{% for error in form.m_for.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
-                                                <div class="col-md-3" id="period-field"><label class="form-label" for="period_start">Select week/month</label>
-                                                    <select name="period_start" id="period_start" class="form-select" {% if more_fun %}disabled{% endif %}>
-                                                        <option value="">Select a tenant and rent period</option>
-                                                    </select>
+                                                <div class="col-md-3"><label class="form-label" for="tenant_id">Tenant</label>{{ form.tenant_name }}<datalist id="tenant-options"></datalist><small class="text-body-secondary">Tenant names load when you select a room.</small>{% for error in form.tenant_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3 d-none" id="for-purpose-field"><label class="form-label" for="id_payment_type">For</label>{{ form.payment_type }}{% for error in form.payment_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3 d-none" id="cycle-field"><label class="form-label" for="id_m_for">Rent frequency</label>{{ form.m_for }}{% for error in form.m_for.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3 d-none" id="period-field"><label class="form-label" for="period_start">Select rent cycle(s)</label>
+                                                    <select name="period_start" id="period_start" class="form-select select" multiple {% if more_fun %}disabled{% endif %}></select>
+                                                    <input type="hidden" name="period_starts" id="period_starts" value="">
                                                     <input type="hidden" id="saved-period-start" value="{{ selected_period_start|default:'' }}">
+                                                    <input type="hidden" id="saved-period-starts" value="{{ selected_period_starts_json|default:'[]' }}">
                                                     <input type="hidden" id="saved-tenant-name" value="{{ selected_tenant_name|default:'' }}">
                                                     {% for error in form.period_start.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                                                 </div>
-                                                <div class="col-md-3"><label class="form-label" for="id_amount">Amount</label>{{ form.amount }}{% for error in form.amount.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
-                                                <div class="col-md-3"><label class="form-label" for="id_method">Method</label>{{ form.method }}{% for error in form.method.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3 d-none" id="description-field"><label class="form-label" for="id_for_description">Why / For</label>{{ form.for_description }}{% for error in form.for_description.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3" id="amount-field"><label class="form-label" for="id_amount">Amount</label>{{ form.amount }}{% for error in form.amount.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3" id="method-field"><label class="form-label" for="id_method">Method</label>{{ form.method }}{% for error in form.method.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                                                <div class="col-md-3 d-none" id="reference-field"><label class="form-label" for="id_comment_reference">Reference</label>{{ form.comment_reference }}{% for error in form.comment_reference.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
                                             </div>
                                         
                                               
                                            
                                         </div>
-                                         <div class="d-flex mb-2">
+                                        <div class="d-flex mb-2" id="proof-field">
                                             <a href="#" class="me-25">
                                                 <img src="{% if property_obj.proof %}{{ property_obj.proof.url }}{% else %}{% static 'image/logo/payment_proff.jpg' %}{% endif %}"
                                                     id="account-upload-img" class="uploadedAvatar rounded me-50" 
@@ -145,7 +198,7 @@
                                             <div class="d-flex align-items-end mt-75 ms-1">
                                                 <div>
                                                    
-                                                    <label for="account-upload" class="btn btn-sm btn-primary mb-75 me-75">Payment Proof</label>
+                                                    <label for="account-upload" class="btn btn-sm btn-primary mb-75 me-75">Evidence</label>
                                                     <input type="file" name="proof" {% if more_fun %} disabled {% endif %} id="account-upload" hidden accept="image/*" />
                                                     <p class="mb-0">Allowed file types: png, jpg, jpeg.</p>
                                                    
@@ -208,6 +261,11 @@
         </script>
         <script>
         $(document).ready(function () {
+            const isReadOnly = {{ more_fun|yesno:"true,false" }};
+            const isExistingPayment = {{ is_existing_payment|yesno:"true,false" }};
+            const hasPreselectedTenant = {{ has_preselected_tenant|yesno:"true,false" }};
+            const hasSavedProof = {{ has_saved_proof|yesno:"true,false" }};
+            const savedPropertyId = '{{ selected_property_id|default:"" }}';
             const savedRoomId = '{{ selected_room_id|default:"" }}';
             const savedTenant = $('#saved-tenant-name').val();
             const savedPeriod = $('#saved-period-start').val();
@@ -215,13 +273,32 @@
             const roomSelect = $('#Room_id');
             const tenantSelect = $('#tenant_id');
             const periodSelect = $('#period_start');
+            const purposeSelect = $('#id_payment_type');
+            const cycleSelect = $('#id_m_for');
+            const periodStartsInput = $('#period_starts');
+            const tenantOptions = document.getElementById('tenant-options');
+            let availableTenants = [];
+            let savedPeriods = [];
+            try { savedPeriods = JSON.parse($('#saved-period-starts').val() || '[]'); } catch (error) { savedPeriods = []; }
 
-            if ($.fn.select2) $('.select2').select2({width: '100%'});
+            if ($.fn.select2) {
+                periodSelect.select2({width: '100%', placeholder: 'Choose rent cycles', allowClear: true, dropdownParent: $('#period-field')});
+            }
+
+            function getSelectedTenant() {
+                const enteredName = (tenantSelect.val() || '').trim().toLocaleLowerCase();
+                return availableTenants.find(tenant => tenant.name.trim().toLocaleLowerCase() === enteredName) || null;
+            }
 
             function loadRooms(propertyId, selectedRoom) {
+                const keepSavedPurpose = (isExistingPayment || hasPreselectedTenant) && String(propertyId) === String(savedPropertyId) && String(selectedRoom || '') === String(savedRoomId);
                 roomSelect.html('<option value="">Loading rooms…</option>');
-                tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
-                periodSelect.html('<option value="">Select a tenant and rent period</option>');
+                tenantSelect.val('').prop('disabled', true);
+                availableTenants = [];
+                tenantOptions.replaceChildren();
+                if (!keepSavedPurpose) purposeSelect.val('');
+                updateTypeFields();
+                periodSelect.empty();
                 if (!propertyId) { roomSelect.html('<option value="">Select property first</option>'); return; }
                 $.get('{% url "landload:get_room" %}', {category_id: propertyId}, function (response) {
                     let options = '<option value="">Select room</option>';
@@ -234,75 +311,128 @@
             }
 
             function loadTenants(propertyId, roomId, selectedName) {
-                tenantSelect.html('<option value="">Loading tenants…</option>').prop('disabled', true);
-                $.get('{% url "landload:payment_tenants" %}', {property_id: propertyId, room_id: roomId}, function (response) {
+                const keepSavedPurpose = (isExistingPayment || hasPreselectedTenant) && String(propertyId) === String(savedPropertyId) && String(roomId) === String(savedRoomId);
+                tenantSelect.val('').prop('disabled', true);
+                availableTenants = [];
+                tenantOptions.replaceChildren();
+                if (!keepSavedPurpose) purposeSelect.val('');
+                periodSelect.empty();
+                updateTypeFields();
+                $.get('{% url "landload:payment_tenants" %}', {property_id: propertyId, room_id: roomId, tenant_name: selectedName || ''}, function (response) {
                     if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
                     if (!response.tenants.length) {
-                        tenantSelect.html('<option value="">No active tenant is allocated to this room</option>').prop('disabled', true).trigger('change');
+                        tenantSelect.attr('placeholder', 'No active tenant is allocated to this room').prop('disabled', true).trigger('input');
                         return;
                     }
-                    let options = '<option value="">Select tenant</option>';
-                    response.tenants.forEach(function (tenant) {
-                        const selected = tenant.name === selectedName ? 'selected' : '';
-                        options += `<option value="${$('<div>').text(tenant.name).html()}" data-move-in="${tenant.move_in_date}" ${selected}>${$('<div>').text(tenant.name).html()}</option>`;
+                    availableTenants = response.tenants;
+                    availableTenants.forEach(tenant => {
+                        const option = document.createElement('option');
+                        option.value = tenant.name;
+                        tenantOptions.appendChild(option);
                     });
-                    tenantSelect.html(options).prop('disabled', false).trigger('change');
+                    const automaticName = selectedName || (availableTenants.length === 1 ? availableTenants[0].name : '');
+                    tenantSelect.attr('placeholder', 'Type or choose a tenant name').val(automaticName).prop('disabled', isReadOnly).trigger('input');
                 }).fail(function () {
                     if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
-                    tenantSelect.html('<option value="">Unable to load tenants. Try selecting the room again.</option>').prop('disabled', true);
+                    tenantSelect.val('').attr('placeholder', 'Unable to load tenants. Select the room again.').prop('disabled', true).trigger('input');
                 });
             }
 
-            function addMonthsClamped(date, count) {
-                const result = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + count, 1));
-                const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
-                result.setUTCDate(Math.min(date.getUTCDate(), lastDay));
-                return result;
-            }
-
             function populatePeriods() {
-                const tenantOption = tenantSelect.find(':selected');
-                const moveIn = tenantOption.data('move-in');
+                const tenantData = getSelectedTenant();
+                const moveIn = tenantData?.move_in_date;
                 const frequency = $('#id_m_for').val();
-                periodSelect.html('<option value="">Select week/month</option>');
+                periodSelect.empty();
+                if ((!moveIn || !frequency) && isExistingPayment && (savedPeriods.length || savedPeriod)) {
+                    const saved = savedPeriods.length ? savedPeriods : [savedPeriod];
+                    saved.forEach(value => {
+                        const date = new Date(value + 'T00:00:00Z');
+                        const formatted = Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+                        periodSelect.append(new Option(formatted, value, true, true));
+                    });
+                    periodSelect.trigger('change');
+                    return;
+                }
                 if (!moveIn || !frequency) return;
                 const start = new Date(moveIn + 'T00:00:00Z');
                 const today = new Date();
                 const end = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+                const stepDays = frequency === 'Weekly Rent' ? 7 : frequency === 'Bi-Weekly Rent' ? 14 : frequency === 'Daily Rent' ? 1 : 30;
+                const currentIndex = Math.max(0, Math.floor((end - start) / (stepDays * 86400000)));
+                const finalIndex = currentIndex + 8;
                 let index = 0;
-                while (index < 240) {
-                    const date = frequency === 'Weekly Rent'
-                        ? new Date(start.getTime() + index * 7 * 86400000)
-                        : addMonthsClamped(start, index);
-                    if (date > end) break;
+                for (index = 0; index <= finalIndex; index++) {
+                    const date = new Date(start.getTime() + index * stepDays * 86400000);
                     const value = date.toISOString().slice(0, 10);
-                    const label = frequency === 'Weekly Rent' ? 'Week starting ' : 'Month starting ';
+                    const label = frequency === 'Weekly Rent' ? 'Week starting ' : frequency === 'Bi-Weekly Rent' ? 'Two-week cycle starting ' : frequency === 'Daily Rent' ? 'Due ' : '30-day cycle starting ';
                     const formatted = date.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
-                    periodSelect.append(new Option(label + formatted, value, false, value === savedPeriod));
-                    index++;
+                    periodSelect.append(new Option(label + formatted, value, savedPeriods.includes(value) || value === savedPeriod, savedPeriods.includes(value) || value === savedPeriod));
                 }
+                const selectedSavedPeriods = savedPeriods.length ? savedPeriods : (savedPeriod ? [savedPeriod] : []);
+                selectedSavedPeriods.forEach(value => {
+                    if (!periodSelect.find(`option[value="${value}"]`).length) {
+                        const date = new Date(value + 'T00:00:00Z');
+                        const formatted = Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+                        periodSelect.append(new Option(formatted, value, true, true));
+                    }
+                });
+                periodSelect.trigger('change');
             }
 
             function updateTypeFields() {
-                const isRent = $('#id_payment_type').val() === 'Rent';
-                const cadence = $('#id_m_for').val();
-                $('#for-field, #period-field').toggle(isRent);
-                $('#id_m_for').prop('required', isRent);
-                periodSelect.prop('required', isRent && ['Weekly Rent', 'Monthly Rent'].includes(cadence));
-                if (!isRent) { $('#id_m_for').val(''); periodSelect.val(''); }
+                const tenantData = getSelectedTenant();
+                const hasTenant = Boolean(tenantData || (isExistingPayment && tenantSelect.val()));
+                const isRent = ['Rent Due', 'Rent'].includes(purposeSelect.val());
+                const needsReason = ['Penalty', 'Custom'].includes(purposeSelect.val());
+                if (isRent && tenantData && !isExistingPayment) {
+                    const tenantFrequency = {Weekly:'Weekly Rent', 'Bi-Weekly':'Bi-Weekly Rent', Monthly:'Monthly Rent', Daily:'Daily Rent'}[tenantData.rent_due_day];
+                    if (tenantFrequency && cycleSelect.val() !== tenantFrequency) cycleSelect.val(tenantFrequency);
+                }
+                $('#for-purpose-field').toggleClass('d-none', !hasTenant);
+                $('#cycle-field').toggleClass('d-none', !hasTenant || !isRent);
+                $('#period-field').toggleClass('d-none', !hasTenant || !isRent);
+                $('#description-field').toggleClass('d-none', !hasTenant || !needsReason);
+                $('#reference-field').toggleClass('d-none', !hasTenant);
+                $('#proof-field').toggleClass('d-none', !hasTenant || (isReadOnly && !hasSavedProof));
+                $('#amount-field, #method-field').toggleClass('d-none', !hasTenant);
+                purposeSelect.prop('disabled', isReadOnly || !hasTenant).prop('required', hasTenant);
+                cycleSelect.prop('required', hasTenant && isRent);
+                periodSelect.prop('required', hasTenant && isRent);
+                $('#id_for_description').prop('required', hasTenant && needsReason);
+                if (!isRent) { cycleSelect.val(''); periodSelect.empty().trigger('change'); periodStartsInput.val(''); }
+                if (isRent && tenantData) {
+                    populatePeriods();
+                } else if (isRent) {
+                    // Keep the persisted frequency while the room's tenant list is
+                    // loading. Clearing it here loses the edit form's saved value
+                    // before the async tenant lookup completes.
+                    periodSelect.empty().trigger('change');
+                    periodStartsInput.val('');
+                }
+            }
+
+            function syncPeriodStarts() {
+                const selected = periodSelect.val() || [];
+                periodStartsInput.val(JSON.stringify(Array.isArray(selected) ? selected : (selected ? [selected] : [])));
             }
 
             propertySelect.on('change', function () { loadRooms(this.value, null); });
             roomSelect.on('change', function () {
                 if (this.value) loadTenants(propertySelect.val(), this.value, null);
                 else {
-                    tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
-                    periodSelect.html('<option value="">Select a tenant and rent period</option>');
+                    tenantSelect.val('').prop('disabled', true);
+                    availableTenants = [];
+                    tenantOptions.replaceChildren();
+                    periodSelect.empty();
+                    purposeSelect.val('');
+                    updateTypeFields();
                 }
             });
-            tenantSelect.on('change', populatePeriods);
-            $('#id_m_for').on('change', function () { updateTypeFields(); populatePeriods(); });
-            $('#id_payment_type').on('change', updateTypeFields);
+            tenantSelect.on('input change', updateTypeFields);
+            cycleSelect.on('change', populatePeriods);
+            periodSelect.on('change', syncPeriodStarts);
+            $('#id_amount').on('input change', syncPeriodStarts);
+            purposeSelect.on('change', updateTypeFields);
             updateTypeFields();
             if (propertySelect.val()) loadRooms(propertySelect.val(), savedRoomId);
 
@@ -313,8 +443,10 @@
                     this.classList.add('was-validated');
                     $('#payment-validation-summary').removeClass('d-none');
                     const invalidField = this.querySelector(':invalid');
-                    if (invalidField && invalidField.id === 'tenant_id' && $.fn.select2) {
-                        tenantSelect.select2('open');
+                    if (invalidField && invalidField.id === 'tenant_id') {
+                        tenantSelect.trigger('focus');
+                    } else if (invalidField && invalidField.id === 'period_start' && $.fn.select2) {
+                        periodSelect.select2('open');
                     } else if (invalidField && invalidField.id === 'property_id' && $.fn.select2) {
                         propertySelect.select2('open');
                     } else if (invalidField) {
@@ -329,6 +461,16 @@
                 if (document.getElementById('payment-form').checkValidity()) {
                     $('#payment-validation-summary').addClass('d-none');
                 }
+            });
+            $('#payment-form').on('reset', function () {
+                window.setTimeout(function () {
+                    purposeSelect.val('');
+                    cycleSelect.val('');
+                    periodSelect.empty();
+                    periodStartsInput.val('');
+                    tenantSelect.val('').trigger('change');
+                    updateTypeFields();
+                }, 0);
             });
         });
 

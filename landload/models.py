@@ -354,13 +354,13 @@ class TenentProfileVerify(models.Model):
 
 
 class Payment(models.Model):
-    PAYMENT_TYPE_CHOICES = [('Rent', 'Rent'), ('Deposit', 'Deposit'), ('Others', 'Others')]
+    PAYMENT_TYPE_CHOICES = [('Rent', 'Rent'), ('Rent Due', 'Rent Due'), ('Deposit', 'Deposit'), ('Penalty', 'Penalty'), ('Custom', 'Custom'), ('Others', 'Others')]
     custom_id = models.CharField(max_length=10, unique=True, blank=True)
     property = models.ForeignKey(Property,on_delete=models.CASCADE)
     room = models.ForeignKey(Rooms,on_delete=models.CASCADE)
     tenant_name = models.CharField(max_length=255)
     payment_type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES, default='Rent')
-    m_for = models.CharField(choices=[('Weekly Rent','Weekly Rent'),('Monthly Rent','Monthly Rent'),('Rent WS','Rent WS'),('Deposit','Deposit'),('Penalty','Penalty'),('Custom','Custom')], max_length=50, blank=True)
+    m_for = models.CharField(choices=[('Weekly Rent','Weekly Rent'),('Bi-Weekly Rent','Bi-Weekly Rent'),('Monthly Rent','Monthly Rent'),('Daily Rent','Daily Rent'),('Rent WS','Rent WS'),('Deposit','Deposit'),('Penalty','Penalty'),('Custom','Custom')], max_length=50, blank=True)
     period_start = models.DateField(null=True, blank=True)
     amount = models.FloatField()
     method = models.CharField(max_length=50,choices=[("Cash",'Cash'),('Account Transfer','Account Transfer')])
@@ -368,6 +368,8 @@ class Payment(models.Model):
     paid_time = models.TimeField(default=timezone.localtime)
     proof = models.ImageField(upload_to='Payment/proof/',null=True,blank=True)
     comment_reference = models.TextField(blank=True)
+    for_description = models.CharField(max_length=255, blank=True)
+    period_starts = models.JSONField(default=list, blank=True)
     is_active = models.BooleanField(default=True)
     landload = models.ForeignKey(CustomUser,on_delete=models.CASCADE)
     # is_active =models.BooleanField(default=True)
@@ -524,4 +526,16 @@ class Discount(models.Model):
                         break
                     next_number += 1
         super().save(*args, **kwargs)
+
+
+class DuesWriteOff(models.Model):
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name='dues_writeoffs')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    date = models.DateField(default=timezone.localdate)
+    reason = models.CharField(max_length=255, blank=True)
+    landload = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='dues_writeoffs')
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['-date', '-id']
 

@@ -1,509 +1,168 @@
-{% extends 'landload/basic.html' %} 
+{% extends 'landload/basic.html' %}
 {% load static %}
+
 {% block style %}
 <style>
-  .payment-card .dt-layout-row.card-header { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; width:100%; padding:.875rem 1rem; }
-  .payment-card .dt-layout-row.card-header > .dt-layout-start { display:flex; flex:1 1 auto; align-items:center; min-width:0; width:auto; }
-  .payment-card .dt-layout-row.card-header > .dt-layout-end { display:flex; flex:0 0 auto; align-items:center; width:auto; margin-left:auto; }
-  .payment-card .dt-layout-end .dt-buttons { display:flex; flex-wrap:nowrap; gap:.5rem; margin:0; }
-  .payment-card .dt-layout-end .dt-buttons .btn { margin:0 !important; white-space:nowrap; }
-  .payment-controls { min-width:0; padding:.875rem 1rem; border-bottom:1px solid var(--bs-border-color); }
-  .payment-controls > .row { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.75rem; margin:0; }
-  .payment-controls > .row > div { grid-column:span 2; padding:0; width:auto; max-width:none; min-width:0; }
-  .payment-controls > .row > div:nth-child(3) { grid-column:span 3; }
-  .payment-controls > .row > div:nth-child(4) { grid-column:span 1; }
-  .payment-controls > .row > div:last-child { grid-column:span 4; }
-  .payment-controls .form-label { display:block; font-size:.8125rem; color:var(--bs-secondary-color); margin-bottom:.35rem; }
-  .payment-controls .form-control, .payment-controls .form-select { height:2.5rem; font-size:.875rem; }
-  .payment-summary .card { height: 100%; }
-  .payment-filter-view:not(.d-none) { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; width:100%; }
-  .payment-filter-view.d-none { display:none !important; }
-  .payment-mode-filters { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:.75rem; }
-  .payment-mode-filters .dropdown { min-width:12rem; }
-  .payment-mode-filters .dropdown-menu { min-width:16rem; max-height:16rem; overflow:auto; }
-  .payment-mode-filters .form-check { display:flex; gap:.5rem; align-items:flex-start; padding-left:0; }
-  .payment-mode-filters .form-check-input { margin:.2rem 0 0; flex:0 0 auto; }
-  .payment-mode-filters .form-check-label { white-space:normal; overflow-wrap:anywhere; }
-  @media (max-width: 767.98px) {
-    .payment-card .dt-layout-row.card-header { gap:.75rem; padding:.75rem; }
-    .payment-card .dt-layout-row.card-header > .dt-layout-start { flex:1 1 100%; }
-    .payment-card .dt-layout-row.card-header > .dt-layout-end { width:100%; margin-left:0; }
-    .payment-card .dt-layout-end .dt-buttons { width:100%; }
-    .payment-card .dt-layout-end .dt-buttons .btn { flex:1 1 auto; justify-content:center; }
-    .payment-controls { padding:.75rem; }
-    .payment-controls > .row { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem; }
-    .payment-controls > .row > div:nth-child(1), .payment-controls > .row > div:nth-child(2), .payment-controls > .row > div:nth-child(3) { grid-column:span 3; }
-    .payment-controls > .row > div:nth-child(4) { grid-column:span 2; }
-    .payment-controls > .row > div:last-child { grid-column:span 4; }
-  }
-  @media (max-width: 480px) {
-    .payment-controls > .row { grid-template-columns:1fr; }
-    .payment-controls > .row > div { grid-column:1 !important; }
-  }
+  .dues-filters { padding: 1rem; border-bottom: 1px solid var(--bs-border-color); }
+  .dues-filter-menu { min-width: min(18rem, calc(100vw - 2rem)); max-height: min(22rem, calc(100vh - 2rem)); overflow: auto; }
+  .dues-filter-menu .form-check { display:flex; align-items:flex-start; gap:.5rem; padding-left:0; }
+  .dues-filter-menu .form-check-input { flex:0 0 auto; margin:.25rem 0 0; }
+  .dues-filter-menu .form-check-label { overflow-wrap:anywhere; }
+  .dues-summary-value { font-size:1.25rem; font-weight:600; }
+  .dues-actions .dropdown-menu { min-width:11rem; }
+  .dues-filter-row { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(12rem,1.35fr) minmax(9rem,.8fr); gap:1rem 1.25rem; margin:0; }
+  .dues-filter-row>div { width:auto; max-width:none; padding:0; min-width:0; }
+  .dues-filter-row .form-label { display:block; }
+  @media(max-width:991.98px) { .dues-filter-row { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:575.98px) { .dues-filter-row { grid-template-columns:1fr; } }
+  @media(max-width:767.98px) { .dues-filters { padding:.75rem; } }
 </style>
-
-    <!-- BEGIN: Vendor CSS-->
-    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/forms/select/select2.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/dataTables.bootstrap5.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/responsive.bootstrap5.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/buttons.bootstrap5.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/tables/datatable/rowGroup.bootstrap5.min.css' %}">
-    <!-- END: Vendor CSS-->
-    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/core/menu/menu-types/vertical-menu.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/form-validation.css' %}">
-    <!-- END: Page CSS-->
-     {% comment %} <link rel="stylesheet" href="https://cdn.datatables.net/2.3.2/css/dataTables.dataTables.css" /> {% endcomment %}
-
-
-    <!-- BEGIN: Custom CSS-->
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/style.css' %}">
-    <!-- END: Custom CSS-->
-    
 {% endblock style %}
+
 {% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
+      <li class="breadcrumb-item">Finance</li>
+      <li class="breadcrumb-item active" aria-current="page">Dues</li>
+    </ol></nav>
+  </div>
 
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-3"><div class="card card-border-shadow-primary h-100"><div class="card-body">
+      <div class="d-flex align-items-center mb-2"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-primary"><i class="icon-base ti tabler-currency-dollar icon-24px"></i></span></div><h5 class="mb-0">Total Dues</h5></div>
+      <div class="dues-summary-value" id="dues-total">{{ symbol|safe }}{{ total_dues|floatformat:2 }}</div>
+    </div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="card card-border-shadow-info h-100"><div class="card-body">
+      <div class="d-flex align-items-center mb-2"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-info"><i class="icon-base ti tabler-users icon-24px"></i></span></div><h5 class="mb-0">No. of Tenants</h5></div>
+      <div class="dues-summary-value" id="dues-tenant-count">{{ tenant_count }}</div>
+    </div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="card card-border-shadow-warning h-100"><div class="card-body">
+      <div class="d-flex align-items-center mb-2"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-warning"><i class="icon-base ti tabler-trending-up icon-24px"></i></span></div><h5 class="mb-0">Highest Due</h5></div>
+      <div class="dues-summary-value" id="dues-highest">{% if highest_due %}{{ symbol|safe }}{{ highest_due.balance|floatformat:2 }}{% else %}{{ symbol|safe }}0.00{% endif %}</div><small class="text-body-secondary" id="dues-highest-name">{% if highest_due %}{{ highest_due.name }}{% else %}No outstanding dues{% endif %}</small>
+    </div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="card card-border-shadow-danger h-100"><div class="card-body">
+      <div class="d-flex align-items-center mb-2"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-danger"><i class="icon-base ti tabler-calendar-clock icon-24px"></i></span></div><h5 class="mb-0">Longest Due</h5></div>
+      <div class="dues-summary-value" id="dues-longest">{% if longest_due %}{{ longest_due.days_due }} days{% else %}—{% endif %}</div><small class="text-body-secondary" id="dues-longest-name">{% if longest_due %}{{ longest_due.name }} · since {{ longest_due.due_since|date:'d M Y' }}{% else %}No outstanding dues{% endif %}</small>
+    </div></div></div>
+  </div>
 
-    <!-- BEGIN: Content-->
-        <div class="container-xxl flex-grow-1 container-p-y">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-  
-            <nav aria-label="breadcrumb">
-              <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
-                <li class="breadcrumb-item">Finance</li>
-                <li class="breadcrumb-item active" aria-current="page">Payments</li>
-              </ol>
-            </nav>
-          </div>
-          <div class="row g-3 mb-3 payment-summary">
-            <div class="col-12 col-md-6">
-              <div class="card card-border-shadow-primary h-100">
-                <div class="card-body">
-                  <div class="d-flex align-items-center mb-2">
-                    <div class="avatar me-4"><span class="avatar-initial rounded bg-label-primary"><i class="icon-base ti tabler-receipt icon-28px"></i></span></div>
-                    <h4 class="mb-0">PAYMENTS RECEIVED</h4>
-                  </div>
-                  <div class="d-flex justify-content-between">
-                    <span class="text-heading fw-medium">Total Payment Received</span>
-                    <small class="text-body-secondary" id="payment-total-count">0</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="col-12 col-md-6">
-              <div class="card card-border-shadow-warning h-100">
-                <div class="card-body">
-                  <div class="d-flex align-items-center mb-2">
-                    <div class="avatar me-4"><span class="avatar-initial rounded bg-label-warning"><i class="icon-base ti tabler-currency-dollar icon-28px"></i></span></div>
-                    <h4 class="mb-0">REVENUE</h4>
-                  </div>
-                  <div class="d-flex justify-content-between">
-                    <span class="text-heading fw-medium">Total Amount</span>
-                    <small class="text-body-secondary" id="payment-total-amount">{{ symbol|safe }}0.00</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="card payment-card" data-currency-symbol="{{ symbol|escape }}">
-            <div class="payment-controls">
-              <div class="row g-3 align-items-end">
-                <div class="col-12 col-sm-6 col-lg-3">
-                  <label class="form-label" for="payment-start-date">From</label>
-                  <input class="form-control" type="date" id="payment-start-date">
-                </div>
-                <div class="col-12 col-sm-6 col-lg-3">
-                  <label class="form-label" for="payment-end-date">To</label>
-                  <input class="form-control" type="date" id="payment-end-date">
-                </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                  <label class="form-label" for="payment-view">View</label>
-                  <select class="form-select" id="payment-view">
-                    <option value="date">All in Table</option>
-                    <option value="property">By Property</option>
-                    <option value="room">By Room</option>
-                    <option value="tenant">By Tenant</option>
-                  </select>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                  <button class="btn btn-outline-secondary w-100" type="button" id="payment-clear-filters">Clear</button>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-3">
-                  <label class="form-label" for="payment-search">Search</label>
-                  <input class="form-control" type="search" id="payment-search" placeholder="Search payments" autocomplete="off">
-                </div>
-              </div>
-              <div class="payment-mode-filters">
-                <div class="payment-filter-view d-none" data-filter-view="property">
-                  <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select property</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>
-                      {% for property in properties %}<div class="form-check mb-1"><input class="form-check-input payment-property-filter" type="checkbox" value="{{ property.id }}" id="property-filter-p-{{ property.id }}"><label class="form-check-label" for="property-filter-p-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="text-muted small">No properties available</span>{% endfor %}
-                    </div>
-                  </div>
-                </div>
-                <div class="payment-filter-view d-none" data-filter-view="room">
-                  <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select property</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>{% for property in properties %}<div class="form-check mb-1"><input class="form-check-input payment-property-filter" type="checkbox" value="{{ property.id }}" id="property-filter-r-{{ property.id }}"><label class="form-check-label" for="property-filter-r-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="text-muted small">No properties available</span>{% endfor %}</div>
-                  </div>
-                  <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select room</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-r-{{ room.id }}"><label class="form-check-label" for="room-filter-r-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
-                  </div>
-                </div>
-                <div class="payment-filter-view d-none" data-filter-view="tenant">
-                  <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select property</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>{% for property in properties %}<div class="form-check mb-1"><input class="form-check-input payment-property-filter" type="checkbox" value="{{ property.id }}" id="property-filter-t-{{ property.id }}"><label class="form-check-label" for="property-filter-t-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="text-muted small">No properties available</span>{% endfor %}</div>
-                  </div>
-                  <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select room</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-t-{{ room.id }}"><label class="form-check-label" for="room-filter-t-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
-                  </div>
-                  <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select tenant</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>{% for tenant_name in payment_tenants %}<div class="form-check mb-1"><input class="form-check-input payment-tenant-filter" type="checkbox" value="{{ tenant_name }}" id="tenant-filter-{{ forloop.counter }}"><label class="form-check-label" for="tenant-filter-{{ forloop.counter }}">{{ tenant_name }}</label></div>{% empty %}<span class="text-muted small">No tenants available</span>{% endfor %}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="card-datatable table-responsive pt-0">
-              <table class="datatables-basic table" data-currency-symbol="{{ symbol|escape }}">
-                <thead>
-                  <tr>
-                        <th>Check box</th>
-                        <th>Sr.</th>
-                        <th>Date</th>
-                        <th>Time</th>
-                        <th>Name</th>
-                        <th>Room</th>
-                        <th>Property</th>
-                        <th>Total Paid</th>
-                        <th>For</th>
-                        <th>Action</th>
-                      </tr>
-                </thead>
-              </table>
-            </div>
-          </div>
-        </div>
-        <div class="modal fade" id="paymentMessageModal" tabindex="-1" aria-labelledby="paymentMessageModalLabel" aria-hidden="true">
-          <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-            <form id="payment-message-form" method="post">{% csrf_token %}
-              <div class="modal-header"><h5 class="modal-title" id="paymentMessageModalLabel">Send Message</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-              <div class="modal-body"><p>To: <strong id="payment-message-tenant"></strong> <span class="text-muted" id="payment-message-email"></span></p><label class="form-label" for="payment-message-text">Message</label><textarea id="payment-message-text" name="message" class="form-control" rows="5" maxlength="5000" required></textarea></div>
-              <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Send Message</button></div>
-            </form>
-          </div></div>
-        </div>
-        <div class="modal fade" id="paymentCommentModal" tabindex="-1" aria-labelledby="paymentCommentModalLabel" aria-hidden="true">
-          <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-            <form id="payment-comment-form" method="post">{% csrf_token %}
-              <div class="modal-header"><h5 class="modal-title" id="paymentCommentModalLabel">Add comment/reference</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-              <div class="modal-body"><p>Payment: <strong id="payment-comment-id"></strong></p><label class="form-label" for="payment-comment-text">Comment / reference</label><textarea id="payment-comment-text" name="comment_reference" class="form-control" rows="4" maxlength="5000"></textarea></div>
-              <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
-            </form>
-          </div></div>
-        </div>
+  <div class="card dues-card" data-currency-symbol="{{ symbol|escape }}">
+    <div class="dues-filters"><div class="row g-3 align-items-end dues-filter-row">
+      <div class="col-12 col-sm-6 col-lg-3"><label class="form-label">Property</label><div class="dropdown"><button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" data-bs-toggle="dropdown" type="button"><span id="dues-property-label">All properties</span></button><div class="dropdown-menu p-2 w-100 dues-filter-menu">{% for property in properties %}<div class="form-check mb-1"><input class="form-check-input dues-filter-property" type="checkbox" value="{{ property.id }}" id="dues-prop-{{ property.id }}"><label class="form-check-label" for="dues-prop-{{ property.id }}">{{ property.property_name }}</label></div>{% empty %}<span class="small text-muted">No properties available</span>{% endfor %}</div></div></div>
+      <div class="col-12 col-sm-6 col-lg-3"><label class="form-label">Room</label><div class="dropdown"><button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" data-bs-toggle="dropdown" type="button"><span id="dues-room-label">All rooms</span></button><div class="dropdown-menu p-2 w-100 dues-filter-menu">{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input dues-filter-room" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="dues-room-{{ room.id }}"><label class="form-check-label" for="dues-room-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="small text-muted">No rooms available</span>{% endfor %}</div></div></div>
+      <div class="col-12 col-sm-6 col-lg-3"><label class="form-label">Tenant</label><div class="dropdown"><button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" data-bs-toggle="dropdown" type="button"><span id="dues-tenant-label">All tenants</span></button><div class="dropdown-menu p-2 w-100 dues-filter-menu">{% for tenant in dues_tenants %}<div class="form-check mb-1"><input class="form-check-input dues-filter-tenant" type="checkbox" value="{{ tenant.id }}" id="dues-tenant-{{ tenant.id }}"><label class="form-check-label" for="dues-tenant-{{ tenant.id }}">{% if tenant.user %}{{ tenant.user.get_full_name|default:tenant.user.email }}{% else %}{{ tenant.custom_id }}{% endif %}</label></div>{% empty %}<span class="small text-muted">No tenants available</span>{% endfor %}</div></div></div>
+      <div class="col-12 col-sm-6 col-lg-3"><label class="form-label" for="dues-search">Search</label><input class="form-control" type="search" id="dues-search" placeholder="Search tenants, rooms, properties" autocomplete="off"></div>
+      <div class="col-12 col-sm-6 col-lg-3"><button class="btn btn-outline-secondary w-100" type="button" id="dues-clear-filters">Clear filters</button></div>
+    </div></div>
+
+    <div class="card-datatable table-responsive"><table class="table table-hover align-middle mb-0" id="dues-table">
+      <thead><tr><th><div class="form-check"><input class="form-check-input" type="checkbox" id="dues-select-all" aria-label="Select all tenants"></div></th><th>Sr.</th><th>Name</th><th>Room</th><th>Property</th><th class="text-end">Total Dues</th><th>For</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr data-tenant-id="{{ row.tenant.id }}" data-property-id="{{ row.tenant.property_id }}" data-room-id="{{ row.tenant.room_id }}" data-balance="{{ row.balance }}" data-name="{{ row.name|lower }}" data-days-due="{{ row.days_due }}" data-due-since="{{ row.due_since|date:'Y-m-d' }}" data-frequency="{{ row.frequency }}" data-cycles="{{ row.cycle_count }}">
+          <td><div class="form-check"><input class="form-check-input dues-row-check" type="checkbox" aria-label="Select {{ row.name }}"></div></td>
+          <td class="dues-row-number">{{ forloop.counter }}</td><td>{{ row.name }}</td><td>{{ row.tenant.room.room_code|default:'—' }}</td><td>{{ row.tenant.property.property_name|default:'—' }}</td>
+          <td class="text-end" data-order="{{ row.balance }}">{{ symbol|safe }}{{ row.balance|floatformat:2 }}</td>
+          <td>{{ row.frequency }} · {{ row.cycle_count }} cycle{{ row.cycle_count|pluralize }}</td>
+          <td><div class="dropdown dues-actions"><button class="btn btn-sm btn-icon dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Dues actions"><i class="icon-base ti tabler-dots-vertical"></i></button><ul class="dropdown-menu dropdown-menu-end">
+            <li><button class="dropdown-item dues-message-button" type="button" data-tenant-id="{{ row.tenant.id }}" data-tenant="{{ row.name|escape }}" data-email="{% if row.tenant.user %}{{ row.tenant.user.email|escape }}{% endif %}" data-message-url="{% url 'landload:dues_send_message' tenant_id=row.tenant.id %}">Send Message</button></li>
+            <li><a class="dropdown-item" href="{% url 'landload:payment_add' %}?tenant_id={{ row.tenant.id }}&amp;return_to=dues">Record Payment</a></li>
+            <li><button class="dropdown-item text-danger dues-loss-button" type="button" data-tenant="{{ row.name|escape }}" data-message-url="{% url 'landload:dues_mark_loss' tenant_id=row.tenant.id %}">Mark as Loss</button></li>
+            <li><a class="dropdown-item" href="{% url 'landload:discount_add' %}?property={{ row.tenant.property_id }}&amp;room={{ row.tenant.room_id }}&amp;tenant={{ row.tenant.id }}">Provide Discount</a></li>
+          </ul></div></td>
+        </tr>
+        {% empty %}<tr id="dues-empty"><td colspan="8" class="text-center text-body-secondary py-4">No outstanding dues</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="modal fade" id="duesMessageModal" tabindex="-1" aria-labelledby="duesMessageModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form id="dues-message-form" method="post">{% csrf_token %}<div class="modal-header"><h5 class="modal-title" id="duesMessageModalLabel">Send Message</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><p>To: <strong id="dues-message-tenant"></strong> <span class="text-body-secondary" id="dues-message-email"></span></p><label class="form-label" for="dues-message-text">Message</label><textarea class="form-control" id="dues-message-text" name="message" rows="5" maxlength="5000" required></textarea><div class="small text-danger mt-2 d-none" id="dues-message-error"></div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Send Message</button></div>
+  </form>
+</div></div></div>
 {% endblock content %}
+
 {% block scriptjs %}
-
-
-
-
-    <!-- BEGIN: Page Vendor JS-->
-    {% comment %} <script src="{% static 'app-assets/vendors/js/forms/select/select2.full.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/jquery.dataTables.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/dataTables.bootstrap5.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/dataTables.responsive.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/responsive.bootstrap5.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/datatables.checkboxes.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/datatables.buttons.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/jszip.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/pdfmake.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/vfs_fonts.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/buttons.html5.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/buttons.print.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/tables/datatable/dataTables.rowGroup.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/forms/validation/jquery.validate.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/forms/cleave/cleave.min.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/forms/cleave/addons/cleave-phone.us.js' %}"></script>
-    <script src="{% static 'app-assets/vendors/js/pickers/flatpickr/flatpickr.min.js' %}"></script>
-    <script src="{% static 'app-assets/js/scripts/tables/payment-datatables.js' %}"></script> {% endcomment %}
-    
-    {% comment %} <script src="{% static 'v2/assets/vendor/libs/jquery/jquery.js' %}"></script>
-
-    <script src="{% static 'v2/assets/vendor/libs/popper/popper.js' %}"></script>
-    <script src="{% static 'v2/assets/vendor/js/bootstrap.js' %}"></script>
-    <script src="{% static 'v2/assets/vendor/libs/node-waves/node-waves.js' %}"></script> {% endcomment %}
-
-    <script src="{% static 'v2/assets/vendor/libs/@algolia/autocomplete-js.js' %}"></script>
-
-    <script src="{% static 'v2/assets/vendor/libs/pickr/pickr.js' %}"></script>
-
-    <script src="{% static 'v2/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js' %}"></script>
-
-    <script src="{% static 'v2/assets/vendor/libs/hammer/hammer.js' %}"></script>
-
-    {% comment %} <script src="{% static 'v2/assets/vendor/libs/i18n/i18n.js' %}"></script> {% endcomment %}
-
-    {% comment %} <script src="{% static 'v2/assets/vendor/js/menu.js' %}"></script> {% endcomment %}
-
-    <!-- endbuild -->
-
-    <!-- Vendors JS -->
-    <script src="{% static 'v2/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js' %}"></script>
-    <!-- Flat Picker -->
-    <script src="{% static 'v2/assets/vendor/libs/moment/moment.js' %}"></script>
-    <script src="{% static 'v2/assets/vendor/libs/flatpickr/flatpickr.js' %}"></script>
-    <!-- Form Validation -->
-    <script src="{% static 'v2/assets/vendor/libs/@form-validation/popular.js' %}"></script>
-    <script src="{% static 'v2/assets/vendor/libs/@form-validation/bootstrap5.js' %}"></script>
-    <script src="{% static 'v2/assets/vendor/libs/@form-validation/auto-focus.js' %}"></script>
-
-    <!-- Main JS -->
-
-    {% comment %} <script src="{% static 'v2/assets/js/main.js' %}"></script> {% endcomment %}
-
-    {% comment %} <script src="{% static 'app-assets/js/scripts/tables/listing-datatables.js' %}"></script> {% endcomment %}
-         <script src="{% static 'v2/assets/js/payment_datatable.js' %}"></script>
-
-    <!-- END: Page Vendor JS-->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    {% comment %} <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-dark@5/dark.css"> {% endcomment %}
-
-    
-    <!-- BEGIN: Theme JS-->
-    <!-- <script src="{% static 'app-assets/js/core/app-menu.js' %}"></script>
-    <script src="{% static 'app-assets/js/core/app.js' %}"></script> -->
-    <!-- END: Theme JS-->
-
-    <!-- BEGIN: Page JS-->
-    <!-- <script src="{% static 'app-assets/js/scripts/pages/app-user-list.js' %}"></script> -->
-    <!-- END: Page JS-->
-
-<!-- END: Body-->
-<!-- <script>
-  document.getElementById('searchbtn001').addEventListener('click', function() {
-      document.getElementById('search001').submit();
-  });
-</script> -->
-
 <script>
-    function deactivate(id,name) {
-    var id =id
-    var approveLandloadUrl='/landload/deactivate_property/'+id
-  Swal.fire({
-
-      title: "Are you sure?",
-      text: "You want to approve "+name,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Approved",
-      background: '#1e1e1e',   // Dark background
-      color: '#ffffff'  
-    }).then((result) => {
-      if (result.isConfirmed) {
-        var pk=id
-        // If user confirms, make AJAX request to delete endpoint
-        // Replace 'delete-url' with the actual URL to delete the item
-        fetch(approveLandloadUrl, {  // Use template literal
-          method: 'get',
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('Network response was not ok');
-          }
-          return response.json();
-        })
-        .then(data => {
-          // Handle success response
-          Swal.fire({
-            title: "Approved!",
-            text: "Landload has been Approved.",
-            icon: "success"
-          }).then(() => {
-                    // Reload the page after showing the alert
-                    location.reload();
-                });
-        })
-        .catch(error => {
-          // Handle error
-          console.error('Error Approved Landload:', error);
-          Swal.fire({
-            title: "Error",
-            text: "Failed to Approved the Landload.",
-            icon: "error"
-          });
-        });
-      }
+document.addEventListener('DOMContentLoaded', function () {
+  const table = document.getElementById('dues-table');
+  const rows = Array.from(table.querySelectorAll('tbody tr[data-tenant-id]'));
+  const symbol = document.querySelector('.dues-card').dataset.currencySymbol || '';
+  const money = amount => symbol + Number(amount || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  const checked = selector => Array.from(document.querySelectorAll(selector + ':checked')).map(input => input.value);
+  const labelFor = (values, selector, fallback) => {
+    if (!values.length) return fallback;
+    if (values.length > 1) return values.length + ' selected';
+    const input = Array.from(document.querySelectorAll(selector)).find(item => item.value === values[0]);
+    return input?.nextElementSibling?.textContent.trim() || fallback;
+  };
+  function applyFilters() {
+    const properties = checked('.dues-filter-property');
+    const rooms = checked('.dues-filter-room');
+    const tenants = checked('.dues-filter-tenant');
+    const query = document.getElementById('dues-search').value.trim().toLocaleLowerCase();
+    document.getElementById('dues-property-label').textContent = labelFor(properties, '.dues-filter-property', 'All properties');
+    document.getElementById('dues-room-label').textContent = labelFor(rooms, '.dues-filter-room', 'All rooms');
+    document.getElementById('dues-tenant-label').textContent = labelFor(tenants, '.dues-filter-tenant', 'All tenants');
+    const visible = [];
+    rows.forEach(row => {
+      const searchableText = `${row.children[2].textContent} ${row.children[3].textContent} ${row.children[4].textContent}`.toLocaleLowerCase();
+      const show = row.dataset.writtenOff !== '1' && (!query || searchableText.includes(query)) && (!properties.length || properties.includes(row.dataset.propertyId)) && (!rooms.length || rooms.includes(row.dataset.roomId)) && (!tenants.length || tenants.includes(row.dataset.tenantId));
+      row.classList.toggle('d-none', !show);
+      if (show) visible.push(row);
     });
-}
-
-function rejected_landload(id,name) {
-    var id =id
-    var rejectedLandloadUrl='/landload/reject_landload/'+id
-  Swal.fire({
-
-      title: "Are you sure?",
-      text: "You want to reject "+name,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "rejected"
-    }).then((result) => {
-      if (result.isConfirmed) {
-        var pk=id
-        // If user confirms, make AJAX request to delete endpoint
-        // Replace 'delete-url' with the actual URL to delete the item
-        fetch(rejectedLandloadUrl, {  // Use template literal
-          method: 'get',
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('Network response was not ok');
-          }
-          return response.json();
-        })
-        .then(data => {
-          // Handle success response
-          Swal.fire({
-            title: "rejected!",
-            text: "Landload has been rejected.",
-            icon: "success"
-          }).then(() => {
-                    // Reload the page after showing the alert
-                    location.reload();
-                });
-        })
-        .catch(error => {
-          // Handle error
-          console.error('Error rejected Landload:', error);
-          Swal.fire({
-            title: "Error",
-            text: "Failed to rejected the Landload.",
-            icon: "error"
-          });
-        });
-      }
-    });
-}
-
-    /*=========================================================================================
-    File Name: app-user-list.js
-    Description: User List page
-    --------------------------------------------------------------------------------------
-    Item Name: Vuexy  - Vuejs, HTML & Laravel Admin Dashboard Template
-    Author: PIXINVENT
-    Author URL: http://www.themeforest.net/user/pixinvent
-
-==========================================================================================*/
-$(function () {
-  ('use strict');
-
-  var dtUserTable = $('.user-list-table'),
-    newUserSidebar = $('.new-user-modal'),
-    newUserForm = $('.add-new-user'),
-    select = $('.select2'),
-    dtContact = $('.dt-contact'),
-    statusObj = {
-      1: { title: 'Pending', class: 'badge-light-warning' },
-      2: { title: 'Active', class: 'badge-light-success' },
-      3: { title: 'Inactive', class: 'badge-light-secondary' }
-    };
-
-  var assetPath = "{% static 'app-assets/' %}",
-    userView = 'app-user-view-account.html';
-
-  if ($('body').attr('data-framework') === 'laravel') {
-    assetPath = $('body').attr('data-asset-path');
-    userView = assetPath + 'app/user/view/account';
+    visible.forEach((row, index) => row.querySelector('.dues-row-number').textContent = index + 1);
+    document.getElementById('dues-total').textContent = money(visible.reduce((sum, row) => sum + Number(row.dataset.balance), 0));
+    document.getElementById('dues-tenant-count').textContent = visible.length;
+    const highest = [...visible].sort((a,b) => Number(b.dataset.balance)-Number(a.dataset.balance))[0];
+    document.getElementById('dues-highest').textContent = highest ? money(highest.dataset.balance) : money(0);
+    document.getElementById('dues-highest-name').textContent = highest ? highest.children[2].textContent.trim() : 'No outstanding dues';
+    const longest = [...visible].sort((a,b) => Number(b.dataset.daysDue)-Number(a.dataset.daysDue) || Number(b.dataset.balance)-Number(a.dataset.balance))[0];
+    document.getElementById('dues-longest').textContent = longest ? Number(longest.dataset.daysDue) + ' days' : '—';
+    document.getElementById('dues-longest-name').textContent = longest ? longest.children[2].textContent.trim() + ' · since ' + new Date(longest.dataset.dueSince + 'T00:00:00').toLocaleDateString(undefined, {day:'2-digit',month:'short',year:'numeric'}) : 'No outstanding dues';
+    let empty = document.getElementById('dues-empty');
+    if (!visible.length && !empty) { empty = document.createElement('tr'); empty.id='dues-empty'; empty.innerHTML='<td colspan="8" class="text-center text-body-secondary py-4">No outstanding dues for these filters</td>'; table.querySelector('tbody').appendChild(empty); }
+    if (empty) empty.classList.toggle('d-none', visible.length > 0);
   }
+  document.querySelectorAll('.dues-filter-property,.dues-filter-room,.dues-filter-tenant').forEach(input => input.addEventListener('change', applyFilters));
+  document.getElementById('dues-search').addEventListener('input', applyFilters);
+  document.getElementById('dues-clear-filters').addEventListener('click', function () { document.querySelectorAll('.dues-filter-property,.dues-filter-room,.dues-filter-tenant').forEach(input => input.checked=false); document.getElementById('dues-search').value=''; applyFilters(); });
+  document.getElementById('dues-select-all').addEventListener('change', function () { rows.filter(row => !row.classList.contains('d-none')).forEach(row => row.querySelector('.dues-row-check').checked=this.checked); });
 
-  select.each(function () {
-    var $this = $(this);
-    $this.wrap('<div class="position-relative"></div>');
-    $this.select2({
-      // the following code is used to disable x-scrollbar when click in select input and
-      // take 100% width in responsive also
-      dropdownAutoWidth: true,
-      width: '100%',
-      dropdownParent: $this.parent()
-    });
+  const messageModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('duesMessageModal'));
+  document.querySelectorAll('.dues-message-button').forEach(button => button.addEventListener('click', function () {
+    document.getElementById('dues-message-form').action = this.dataset.messageUrl;
+    document.getElementById('dues-message-tenant').textContent = this.dataset.tenant;
+    document.getElementById('dues-message-email').textContent = this.dataset.email ? '(' + this.dataset.email + ')' : '';
+    document.getElementById('dues-message-text').value = '';
+    document.getElementById('dues-message-error').classList.add('d-none');
+    messageModal.show();
+  }));
+  document.getElementById('dues-message-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const response = await fetch(this.action, {method:'POST', body:new FormData(this), headers:{'X-Requested-With':'XMLHttpRequest'}});
+    const result = await response.json();
+    if (result.success) { messageModal.hide(); alert(result.message); }
+    else { const error=document.getElementById('dues-message-error'); error.textContent=result.error || 'Message could not be sent.'; error.classList.remove('d-none'); }
   });
-
-  // Users List datatable
-  
-  // Form Validation
-  if (newUserForm.length) {
-    newUserForm.validate({
-      errorClass: 'error',
-      rules: {
-        'user-fullname': {
-          required: true
-        },
-        'user-name': {
-          required: true
-        },
-        'user-email': {
-          required: true
-        }
-      }
-    });
-
-    newUserForm.on('submit', function (e) {
-      var isValid = newUserForm.valid();
-      e.preventDefault();
-      if (isValid) {
-        newUserSidebar.modal('hide');
-      }
-    });
-  }
-
-  // Phone Number
-  if (dtContact.length) {
-    dtContact.each(function () {
-      new Cleave($(this), {
-        phone: true,
-        phoneRegionCode: 'US'
-      });
-    });
-  }
-});
-
-
-</script>
-<script>
-document.getElementById('searchInput').addEventListener('input', function () {
-  const query = this.value.trim();
-
-  fetch(`/landload/payment?q=${encodeURIComponent(query)}`, {
-    headers: {
-      'X-Requested-With': 'XMLHttpRequest'
-    }
-  })
-  .then(response => response.text())
-  .then(html => {
-    // Extract only the <tbody> content from the response
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-    const newTbody = tempDiv.querySelector('#dues-body');
-    if (newTbody) {
-      document.getElementById('dues-body').innerHTML = newTbody.innerHTML;
-    }
-  });
+  document.querySelectorAll('.dues-loss-button').forEach(button => button.addEventListener('click', async function () {
+    if (!window.confirm('Mark all current outstanding dues for ' + this.dataset.tenant + ' as a loss?')) return;
+    const token = document.querySelector('#dues-message-form [name=csrfmiddlewaretoken]').value;
+    const response = await fetch(this.dataset.messageUrl, {method:'POST', headers:{'X-CSRFToken':token, 'X-Requested-With':'XMLHttpRequest'}});
+    const result = await response.json();
+    if (!result.success) { alert(result.error || 'Could not mark these dues as a loss.'); return; }
+    const row = this.closest('tr');
+    row.dataset.writtenOff = '1';
+    row.remove();
+    applyFilters();
+    alert(result.message);
+  }));
+  applyFilters();
 });
 </script>
-
 {% endblock scriptjs %}
-</html>
