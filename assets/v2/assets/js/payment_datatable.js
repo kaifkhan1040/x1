@@ -33,9 +33,23 @@ document.addEventListener('DOMContentLoaded', function (e) {
 
   if (dt_basic_table) {
     const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
-    let tableTitle = document.createElement('h5');
-    tableTitle.classList.add('card-title', 'mb-0', 'text-md-start', 'text-center', 'pb-md-0', 'pb-6');
-    tableTitle.innerHTML = 'Payments';
+    let tableTitle = document.createElement('div');
+    tableTitle.className = 'income-summary-bar';
+    tableTitle.innerHTML = `
+      <div class="income-summary-item">
+        <span class="income-summary-icon bg-label-primary text-primary"><i class="icon-base ti tabler-receipt"></i></span>
+        <div class="income-summary-copy">
+          <span class="income-summary-title">Income received</span>
+          <div class="income-summary-detail"><span>Total records</span><span id="payment-total-count">0</span></div>
+        </div>
+      </div>
+      <div class="income-summary-item">
+        <span class="income-summary-icon bg-label-warning text-warning"><i class="icon-base ti tabler-currency-dollar"></i></span>
+        <div class="income-summary-copy">
+          <span class="income-summary-title">Total received</span>
+          <div class="income-summary-detail"><span>Total amount</span><span id="payment-total-amount">${currencySymbol}0.00</span></div>
+        </div>
+      </div>`;
     dt_basic = new DataTable(dt_basic_table, {
       ajax: {
                     url: '/landlord/payment_list',
@@ -140,6 +154,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
       pageLength: 20,
       order: [[2, 'desc']],
       layout: {
+        topStart: null,
+        topEnd: null,
         top2Start: {
           rowClass: 'row card-header flex-column flex-md-row border-bottom mx-0 px-3',
           features: [tableTitle]
@@ -356,7 +372,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                   ]
                 },
                 {
-                  text: '<span class="d-flex align-items-center gap-2"><i class="icon-base ti tabler-plus icon-sm"></i> <span class="d-none d-sm-inline-block">Add Records</span></span>',
+                  text: '<span class="d-flex align-items-center gap-2"><i class="icon-base ti tabler-plus icon-sm"></i> <span class="d-none d-sm-inline-block">Add Income</span></span>',
                   className: 'create-new btn btn-primary',
                   action: function (e, dt, node, config) {
                         window.location.href = '/landlord/payment-add';

@@ -8,6 +8,14 @@
   .payment-card .dt-layout-end .dt-buttons { display:flex; flex-wrap:nowrap; gap:.5rem; margin:0; }
   .payment-card .dt-layout-end .dt-buttons .btn { margin:0 !important; white-space:nowrap; }
   .payment-controls { min-width:0; padding:.875rem 1rem; border-bottom:1px solid var(--bs-border-color); }
+  .expense-summary-bar { display:flex; align-items:center; gap:1rem; min-width:0; }
+  .expense-summary-item { display:flex; flex:1 1 0; align-items:center; gap:.75rem; min-width:0; max-width:18rem; padding-right:1rem; }
+  .expense-summary-item + .expense-summary-item { border-left:1px solid var(--bs-border-color); padding-left:1rem; }
+  .expense-summary-icon { display:grid; flex:0 0 2.5rem; width:2.5rem; height:2.5rem; place-items:center; border-radius:.5rem; }
+  .expense-summary-copy { flex:1 1 auto; min-width:0; }
+  .expense-summary-title { display:block; font-size:.9375rem; font-weight:600; line-height:1.25; text-transform:uppercase; white-space:nowrap; }
+  .expense-summary-detail { display:flex; justify-content:space-between; gap:.75rem; margin-top:.45rem; font-size:.75rem; }
+  .payment-card .dt-layout-row.card-header { min-height:5rem; }
   .payment-controls > .row { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.75rem; margin:0; }
   .payment-controls > .row > div { grid-column:span 2; padding:0; width:auto; max-width:none; min-width:0; }
   .payment-controls > .row > div:nth-child(3) { grid-column:span 3; }
@@ -24,8 +32,9 @@
   .payment-mode-filters .form-check { display:flex; gap:.5rem; align-items:flex-start; padding-left:0; }
   .payment-mode-filters .form-check-input { margin:.2rem 0 0; flex:0 0 auto; }
   .payment-mode-filters .form-check-label { white-space:normal; overflow-wrap:anywhere; }
-  @media(max-width:767.98px) { .payment-card .dt-layout-row.card-header{gap:.75rem;padding:.75rem}.payment-card .dt-layout-row.card-header>.dt-layout-start{flex:1 1 100%}.payment-card .dt-layout-row.card-header>.dt-layout-end{width:100%;margin-left:0}.payment-card .dt-layout-end .dt-buttons{width:100%}.payment-card .dt-layout-end .dt-buttons .btn{flex:1 1 auto;justify-content:center}.payment-controls{padding:.75rem}.payment-controls>.row{grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}.payment-controls>.row>div:nth-child(1),.payment-controls>.row>div:nth-child(2),.payment-controls>.row>div:nth-child(3){grid-column:span 3}.payment-controls>.row>div:nth-child(4){grid-column:span 2}.payment-controls>.row>div:last-child{grid-column:span 4} }
+  @media(max-width:767.98px) { .payment-card .dt-layout-row.card-header{gap:.75rem;padding:.75rem}.payment-card .dt-layout-row.card-header>.dt-layout-start{flex:1 1 100%}.payment-card .dt-layout-row.card-header>.dt-layout-end{width:100%;margin-left:0}.payment-card .dt-layout-end .dt-buttons{width:100%}.payment-card .dt-layout-end .dt-buttons .btn{flex:1 1 auto;justify-content:center}.payment-controls{padding:.75rem}.payment-controls>.row{grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}.payment-controls>.row>div:nth-child(1),.payment-controls>.row>div:nth-child(2),.payment-controls>.row>div:nth-child(3){grid-column:span 3}.payment-controls>.row>div:nth-child(4){grid-column:span 2}.payment-controls>.row>div:last-child{grid-column:span 4}.expense-summary-bar{width:100%;flex-wrap:wrap;gap:.75rem}.expense-summary-item{flex:1 1 calc(50% - .75rem);max-width:none;padding-right:.5rem}.expense-summary-item+.expense-summary-item{padding-left:.75rem} }
   @media(max-width:480px) { .payment-controls>.row{grid-template-columns:1fr}.payment-controls>.row>div{grid-column:1!important} }
+  @media(max-width:575.98px) { .expense-summary-item{flex:1 1 100%}.expense-summary-item+.expense-summary-item{border-left:0;border-top:1px solid var(--bs-border-color);padding: .75rem 0 0} }
 </style>
 <link rel="stylesheet" href="{% static 'app-assets/vendors/css/forms/select/select2.min.css' %}">
 <link rel="stylesheet" href="{% static 'app-assets/vendors/css/tables/datatable/dataTables.bootstrap5.min.css' %}">
@@ -39,10 +48,6 @@
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
   <div class="d-flex justify-content-between align-items-center mb-3"><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li><li class="breadcrumb-item">Finance</li><li class="breadcrumb-item active" aria-current="page">Expenses</li></ol></nav></div>
-  <div class="row g-3 mb-3 payment-summary">
-    <div class="col-12 col-md-6"><div class="card card-border-shadow-primary h-100"><div class="card-body"><div class="d-flex align-items-center mb-2"><div class="avatar me-4"><span class="avatar-initial rounded bg-label-primary"><i class="icon-base ti tabler-receipt icon-28px"></i></span></div><h4 class="mb-0">EXPENSES RECORDED</h4></div><div class="d-flex justify-content-between"><span class="text-heading fw-medium">Total Expenses</span><small class="text-body-secondary" id="expense-total-count">0</small></div></div></div></div>
-    <div class="col-12 col-md-6"><div class="card card-border-shadow-warning h-100"><div class="card-body"><div class="d-flex align-items-center mb-2"><div class="avatar me-4"><span class="avatar-initial rounded bg-label-warning"><i class="icon-base ti tabler-currency-dollar icon-28px"></i></span></div><h4 class="mb-0">TOTAL SPENT</h4></div><div class="d-flex justify-content-between"><span class="text-heading fw-medium">Total Amount</span><small class="text-body-secondary" id="expense-total-amount">{{ symbol|safe }}0.00</small></div></div></div></div>
-  </div>
   <div class="card payment-card" data-currency-symbol="{{ symbol|escape }}">
     <div class="payment-controls"><div class="row g-3 align-items-end">
       <div><label class="form-label" for="expense-start-date">From</label><input class="form-control" type="date" id="expense-start-date"></div>

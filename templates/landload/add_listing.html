@@ -395,14 +395,14 @@
                   </div>
                 </div> {% endcomment %}
         </form >
-        <div class="d-flex justify-content-between">
+        <div class="d-flex justify-content-between mt-3">
           <button class="btn btn-primary btn-prev">
             <i data-feather="arrow-left" class="align-middle mr-sm-25 mr-0"></i>
             <span class="align-middle d-sm-inline-block d-none">Back</span>
           </button>
           <button type="button" class="btn btn-primary" onclick="submitForm(3)">
             <span class="align-middle d-sm-inline-block d-none">Next</span>
-            <i data-feather="arrow-right" class="align-middle ms-sm-25 ms-0"></i>
+            <i data-feather="arrow-right" class="align-middle ml-sm-25 ml-0"></i>
           </button>
         </div>
       </div>
@@ -1077,8 +1077,10 @@ function submitForm(step) {
     .then(data => {
         if (data.success) {
             const formIdInput = document.querySelector('#form-step-2 input[name="formid"]');
+            const propertyFormIdInput = document.querySelector('#form-step-1 input[name="formid1"]');
             const photoFormIdInput = document.querySelector('#form-step-3 input[name="formid2"]');
             const documentFormIdInput = document.querySelector('#form-step-4 input[name="formid2"]');
+            if (propertyFormIdInput) propertyFormIdInput.value = data.formid;
             if (formIdInput) formIdInput.value = data.formid;
             if (photoFormIdInput) photoFormIdInput.value = data.formid;
             if (documentFormIdInput) documentFormIdInput.value = data.formid;

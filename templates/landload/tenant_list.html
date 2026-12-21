@@ -45,9 +45,8 @@
         margin: 0;
     }
     .tenant-filters .row > div { padding: 0; width: auto; }
-    .tenant-filters .row > div:first-child { flex: 0 1 10rem; min-width: 8rem; }
-    .tenant-filters .row > div:nth-child(2) { flex: 0 0 9rem; }
-    .tenant-filters .row > div:last-child { flex: 0 1 15rem; margin-left: auto; }
+    .tenant-filters .tenant-property-control { flex: 0 1 16rem; min-width: 14rem; }
+    .tenant-filters .tenant-name-control { flex: 0 1 15rem; margin-left: auto; }
     .tenant-filters .form-label {
         margin-bottom: .35rem;
         color: var(--bs-secondary-color);
@@ -102,9 +101,8 @@
         .tenant-card .dt-layout-end .dt-buttons .btn { flex: 1 1 auto; justify-content: center; }
         .tenant-filters { flex-basis: 100%; }
         .tenant-filters .row { flex-wrap: wrap; gap: .5rem; }
-        .tenant-filters .row > div:first-child,
-        .tenant-filters .row > div:nth-child(2) { flex: 1 1 calc(50% - .25rem); min-width: 0; }
-        .tenant-filters .row > div:last-child { flex: 1 1 100%; margin-left: 0; }
+        .tenant-filters .tenant-property-control { flex: 1 1 8rem; min-width: 0; }
+        .tenant-filters .tenant-name-control { flex: 1 1 100%; margin-left: 0; }
     }
 </style>
 
@@ -141,7 +139,7 @@
                     <div class="card tenant-card">
                         <div class="tenant-filters">
                             <div class="row align-items-end">
-                                <div class="col-12 col-md-5 col-xl-3">
+                                <div class="col-12 col-md-5 col-xl-3 tenant-property-control">
                                     <label class="form-label" for="propertyFilterToggle">Property</label>
                                     <div class="dropdown tenant-property-filter">
                                         <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="propertyFilterToggle" data-bs-toggle="dropdown" aria-expanded="false">
@@ -164,16 +162,7 @@
                                         {% comment %} <div class="form-text mt-50">Select one or more properties.</div> {% endcomment %}
                                     </div>
                                 </div>
-                                <div class="col-12 col-md-3 col-xl-2">
-                                    <label class="form-label" for="rentDueFilter">Rent status</label>
-                                    <select class="form-select" id="rentDueFilter" disabled>
-                                        <option value="all">All tenants</option>
-                                        <option value="due">By Rent Due</option>
-                                    </select>
-                                    {% comment %} <div class="form-text mt-50">Rent Due is available after selecting a property.</div> {% endcomment %}
-
-                                </div>
-                                <div class="col-12 col-md-4 col-xl-3 ms-xl-auto">
+                                <div class="col-12 col-md-5 col-xl-4 tenant-name-control">
                                     <label class="form-label" for="tenantNameSearch">Search by tenant name</label>
                                     <input class="form-control" type="search" id="tenantNameSearch" placeholder="Enter tenant name" autocomplete="off">
                                 </div>

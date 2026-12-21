@@ -445,16 +445,13 @@ document.addEventListener('DOMContentLoaded', function (e) {
 
     const propertyInputs = Array.from(document.querySelectorAll('.property-filter-checkbox'));
     const propertyLabel = document.getElementById('propertyFilterLabel');
-    const rentDueFilter = document.getElementById('rentDueFilter');
     const tenantNameSearch = document.getElementById('tenantNameSearch');
     const selectedProperties = () => propertyInputs.filter(input => input.checked).map(input => String(input.value));
 
     function refreshPropertyLabel() {
       const selected = propertyInputs.filter(input => input.checked);
-      rentDueFilter.disabled = selected.length === 0;
       if (!selected.length) {
         propertyLabel.textContent = 'All properties';
-        rentDueFilter.value = 'all';
       } else if (selected.length === 1) {
         propertyLabel.textContent = selected[0].nextElementSibling.textContent.trim();
       } else {
@@ -466,10 +463,9 @@ document.addEventListener('DOMContentLoaded', function (e) {
       if (settings.nTable !== dt_basic_table) return true;
       const selected = selectedProperties();
       const propertyMatches = selected.length === 0 || selected.includes(String(rowData.property_id));
-      const dueMatches = rentDueFilter.value !== 'due' || rowData.rent_due === true;
       const query = tenantNameSearch.value.trim().toLocaleLowerCase();
       const nameMatches = !query || String(rowData.full_name || '').toLocaleLowerCase().includes(query);
-      return propertyMatches && dueMatches && nameMatches;
+      return propertyMatches && nameMatches;
     });
 
     propertyInputs.forEach(input => input.addEventListener('change', () => {
@@ -482,7 +478,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
       refreshPropertyLabel();
       dt_basic.draw();
     });
-    rentDueFilter.addEventListener('change', () => dt_basic.draw());
     tenantNameSearch.addEventListener('input', () => dt_basic.draw());
     refreshPropertyLabel();
 

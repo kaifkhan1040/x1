@@ -34,9 +34,24 @@ document.addEventListener('DOMContentLoaded', function (e) {
   if (dt_basic_table) {
     const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
     const renderCurrency = function (data, type) {
-      if (type !== 'display' || data === null || data === undefined || data === '') return data;
+      if (type !== 'display') return data;
+      if (data === null || data === undefined || data === '') return `${currencySymbol}0.00`;
       const amount = Number(data);
       return Number.isFinite(amount) ? `${currencySymbol}${amount.toFixed(2)}` : data;
+    };
+    const formatExportAmount = function (value, columnIndex) {
+      if (![4, 5, 6, 8].includes(columnIndex)) return null;
+      let text = value && typeof value === 'object'
+        ? (value.textContent || value.innerText || '')
+        : String(value ?? '');
+      if (text.includes('<')) {
+        const parser = new DOMParser();
+        text = parser.parseFromString(text, 'text/html').body.textContent || '';
+      }
+      text = text.trim();
+      if (!text) return `${currencySymbol}0.00`;
+      const amount = Number(text.replace(/[£$€,\s]/g, ''));
+      return Number.isFinite(amount) ? `${currencySymbol}${amount.toFixed(2)}` : `${currencySymbol}0.00`;
     };
 
     // Register the bundled virtual file system before PDF export is used.
@@ -62,9 +77,17 @@ document.addEventListener('DOMContentLoaded', function (e) {
       columns: [
         { data: 'responsive_id', visible: false }, // 1
           // { data: null, defaultContent: '', orderable: false }, // 2 checkbox
-          { data: 'sr' },        // ✅ sr should match the backend key
+          { data: 'sr', visible: false }, // Keep Sr available for exports, hide it in the table.
           { data: 'id' },
-          { data: 'name' },
+          {
+            data: 'name',
+            render: function (data, type) {
+              if (type !== 'display' || data === null || data === undefined) return data;
+              const name = String(data);
+              const characters = Array.from(name);
+              return characters.length > 20 ? `${characters.slice(0, 20).join('')}…` : name;
+            }
+          },
           { data: 'earning', render: renderCurrency },
           { data: 'expenses', render: renderCurrency },
           { data: 'profit', render: renderCurrency },
@@ -203,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
         style: 'multi',
         selector: 'td:nth-child(2)'
       },
-      order: [[2, 'desc']],
+      order: [[1, 'asc']],
       layout: {
         top2Start: {
           rowClass: 'row card-header flex-column flex-md-row border-bottom mx-0 px-3',
@@ -223,9 +246,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-printer me-1"></i>Print</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7, 9],
+                        columns: [1, 3, 4, 5, 6, 7, 9],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                              const amount = formatExportAmount(inner, rowdex);
+                              if (amount !== null) return amount;
                             // DataTables may pass a DOM node instead of an HTML string.
                             const value = inner && typeof inner === 'object'
                               ? (inner.outerHTML || inner.textContent || '')
@@ -278,10 +303,13 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       extend: 'csv',
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-text me-1"></i>Csv</span>`,
                       className: 'dropdown-item',
+                      bom: true,
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7, 9],
+                        columns: [1, 3, 4, 5, 6, 7, 9],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            const amount = formatExportAmount(inner, rowdex);
+                            if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
 
                             // Parse HTML content
@@ -317,9 +345,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-description me-1"></i>Pdf</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7, 9],
+                        columns: [1, 3, 4, 5, 6, 7, 9],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            const amount = formatExportAmount(inner, rowdex);
+                            if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
 
                             // Parse HTML content
@@ -354,9 +384,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<i class="icon-base ti tabler-copy me-1"></i>Copy`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [3, 4, 5, 6, 7, 9],
+                        columns: [1, 3, 4, 5, 6, 7, 9],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            const amount = formatExportAmount(inner, rowdex);
+                            if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
 
                             // Parse HTML content
@@ -474,8 +506,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
 
     if (filterCell) {
       const monthNames = [
-        'Jan', 'Feb', 'March', 'April', 'May', 'June',
-        'July', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
       ];
       const years = (dt_basic_table.dataset.filterYears || String(selectedYear))
         .split(',').map(Number).filter(Number.isFinite);
@@ -502,7 +534,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
         for (let month = 1; month <= 12; month += 1) {
           const option = document.createElement('option');
           option.value = month;
-          option.textContent = monthNames[month - 1];
+          option.textContent = monthNames[month - 1].slice(0, 3);
           option.selected = month === preferredMonth;
           monthSelect.appendChild(option);
         }

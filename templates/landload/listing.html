@@ -25,8 +25,9 @@
     align-items: center;
     gap: .75rem;
   }
-  .listing-period-filter select:first-child { width: 7.5rem; }
+  .listing-period-filter select:first-child { width: 5.25rem; }
   .listing-period-filter select:nth-child(2) { width: 6.25rem; }
+  .listing-period-filter button { padding-inline: .75rem; }
   .listing-period-filter button,
   .listing-search-center .dt-search input,
   .dt-layout-row:has(.listing-period-filter) .dt-buttons .btn {
@@ -58,6 +59,91 @@
   .dt-search input {
     font-size: .875rem;
   }
+  .property-order-modal .modal-dialog {
+    height: calc(100vh - 1.5rem);
+    max-height: calc(100vh - 1.5rem);
+  }
+  .property-order-modal .modal-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: calc(100vh - 1.5rem);
+  }
+  .property-order-modal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .property-order-modal .modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--bs-modal-bg, var(--bs-body-bg));
+  }
+  .property-order-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .5rem .75rem;
+    width: 100%;
+    min-width: 0;
+  }
+  .property-order-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-bottom: .75rem;
+    background: var(--bs-modal-bg, var(--bs-body-bg));
+  }
+  .property-order-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: .5rem .65rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    background: var(--bs-tertiary-bg, var(--bs-body-bg));
+  }
+  .property-order-item > div { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  .property-order-item-name {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .property-order-item input[type="number"] {
+    flex: 0 0 4rem;
+    width: 4rem;
+    min-width: 4rem;
+    padding-inline: .4rem;
+    text-align: center;
+  }
+  @media (max-width: 1199.98px) {
+    .property-order-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 991.98px) {
+    .property-order-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 575.98px) {
+    .property-order-list { grid-template-columns: minmax(0, 1fr); }
+    .property-order-modal .modal-dialog {
+      height: 100vh;
+      max-height: 100vh;
+      margin: 0;
+    }
+    .property-order-modal .modal-content {
+      height: 100vh;
+      max-height: 100vh;
+      min-height: 100vh;
+      border-radius: 0;
+    }
+  }
 </style>
 
 
@@ -84,7 +170,7 @@
 
     <!-- BEGIN: Content-->
         <div class="container-xxl flex-grow-1 container-p-y">
-          <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
   
       <nav aria-label="breadcrumb">
         <ol class="breadcrumb mb-0">
@@ -92,6 +178,9 @@
           <li class="breadcrumb-item active" aria-current="page">Listings</li>
         </ol>
       </nav>
+      <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#propertyOrderModal">
+        Property View
+      </button>
     </div>
              <div class="card">
                 <div class="card-datatable table-responsive pt-0">
@@ -113,6 +202,46 @@
                       </tr>
                     </thead>
                   </table>
+                </div>
+              </div>
+
+              <div class="modal fade property-order-modal" id="propertyOrderModal" tabindex="-1" aria-labelledby="propertyOrderModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+                  <div class="modal-content">
+                    <form method="post" action="{% url 'landload:listing_property_order' %}">
+                      {% csrf_token %}
+                      <div class="modal-header">
+                        <h5 class="modal-title" id="propertyOrderModalLabel">Set property order</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="property-order-toolbar">
+                          <p class="text-body-secondary mb-2">Enter a unique position for each property. Searching filters the view; Save applies all positions.</p>
+                          <label class="visually-hidden" for="propertyOrderSearch">Search properties</label>
+                          <input id="propertyOrderSearch" class="form-control" type="search" placeholder="Search by property name or ID" autocomplete="off">
+                          <small id="propertyOrderCount" class="text-body-secondary d-block mt-2" aria-live="polite"></small>
+                        </div>
+                        <div class="property-order-list">
+                          {% for item in property_order %}
+                            <div class="property-order-item" data-search-text="{{ item.property_name }} {{ item.custom_id }}">
+                              <div class="min-w-0">
+                                <span class="fw-medium property-order-item-name" title="{{ item.property_name }}">{{ item.property_name }}</span>
+                                <small class="text-body-secondary">{{ item.custom_id }}</small>
+                              </div>
+                              <input type="hidden" name="property_id" value="{{ item.id }}">
+                              <input class="form-control" type="number" min="1" step="1" required name="order_{{ item.id }}" value="{{ item.display_order }}" aria-label="Order for {{ item.property_name }}">
+                            </div>
+                          {% empty %}
+                            <p class="text-body-secondary mb-0">No properties have been added yet.</p>
+                          {% endfor %}
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" {% if not property_order %}disabled{% endif %}>Save order</button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               </div>
            
@@ -178,6 +307,37 @@
 
     {% comment %} <script src="{% static 'app-assets/js/scripts/tables/listing-datatables.js' %}"></script> {% endcomment %}
          <script src="{% static 'v2/assets/js/listing_datatables.js' %}"></script>
+         <script>
+           document.addEventListener('DOMContentLoaded', function () {
+             const modal = document.getElementById('propertyOrderModal');
+             const search = document.getElementById('propertyOrderSearch');
+             const count = document.getElementById('propertyOrderCount');
+             const form = modal?.querySelector('form');
+             const items = Array.from(modal?.querySelectorAll('.property-order-item') || []);
+             if (!modal || !search || !count) return;
+
+             function filterProperties() {
+               const query = search.value.trim().toLocaleLowerCase();
+               let visibleCount = 0;
+               items.forEach(function (item) {
+                 const matches = (item.dataset.searchText || '').toLocaleLowerCase().includes(query);
+                 item.hidden = !matches;
+                 if (matches) visibleCount += 1;
+               });
+               count.textContent = `Showing ${visibleCount} of ${items.length} properties`;
+             }
+
+             search.addEventListener('input', filterProperties);
+             form?.addEventListener('invalid', function (event) {
+               const item = event.target.closest('.property-order-item');
+               if (!item || !item.hidden) return;
+               search.value = '';
+               filterProperties();
+               item.scrollIntoView({block: 'center'});
+             }, true);
+             filterProperties();
+           });
+         </script>
 
     <!-- END: Page Vendor JS-->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

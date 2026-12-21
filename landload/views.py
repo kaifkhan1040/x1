@@ -508,7 +508,7 @@ def listing(request):
     data=LandlordProfile.objects.filter(landlord=request.user).first()
     symbol = get_symbol(data.currency)
     query = request.GET.get('q', '')
-    property = Property.objects.filter(landload=request.user).order_by('-id')
+    property = Property.objects.filter(landload=request.user).order_by('display_order', 'id')
     # print('pro------------------------------------>',property)
     if query:
         property = property.filter(
@@ -521,6 +521,7 @@ def listing(request):
     start_year = today.year + 1
     return render(request,'landload/listing.html',{
         'property':property,
+        'property_order':Property.objects.filter(landload=request.user).order_by('display_order', 'id'),
         'search_field':True,
         'is_listing':True,
         'current_month':today.month,
@@ -528,6 +529,41 @@ def listing(request):
         'filter_years':range(2022, start_year + 1),
         'symbol':symbol
     })
+
+@login_required(login_url='/')
+def listing_property_order(request):
+    if request.method != 'POST':
+        return redirect('landload:listing')
+
+    properties = list(Property.objects.filter(landload=request.user).order_by('id'))
+    submitted_ids = request.POST.getlist('property_id')
+    expected_ids = {str(property_obj.id) for property_obj in properties}
+    if len(submitted_ids) != len(expected_ids) or set(submitted_ids) != expected_ids:
+        messages.error(request, 'The property list changed. Reopen Property View and try again.')
+        return redirect('landload:listing')
+
+    orders = []
+    for property_id in submitted_ids:
+        try:
+            order = int(request.POST.get(f'order_{property_id}', ''))
+        except (TypeError, ValueError):
+            order = 0
+        if order < 1:
+            messages.error(request, 'Enter a positive order number for every property.')
+            return redirect('landload:listing')
+        orders.append((property_id, order))
+
+    order_values = [order for _, order in orders]
+    if len(order_values) != len(set(order_values)):
+        messages.error(request, 'Each property must have a different order number.')
+        return redirect('landload:listing')
+
+    with transaction.atomic():
+        for property_id, order in orders:
+            Property.objects.filter(id=property_id, landload=request.user).update(display_order=order)
+
+    messages.success(request, 'Property order saved.')
+    return redirect('landload:listing')
 
 @login_required(login_url='/')
 def submit_step(request, step):
@@ -545,17 +581,21 @@ def submit_step(request, step):
             formidtemp=request.POST.get('formid1')
             form = PropertyForm(post_data)
             if formidtemp:
-                prodata=Property.objects.filter(id=formidtemp).first()
-                if prodata:
-                    # Existing listing rental type controls are disabled in the UI,
-                    # so browsers omit them from POST. Preserve the stored value.
-                    if not post_data.get('rental_type'):
-                        post_data['rental_type'] = prodata.rental_type
-                    if not post_data.get('number_of_flat'):
-                        post_data['number_of_flat']=prodata.number_of_flat
-                    # if not post_data.get('custom_id'):
-                    #     post_data.get['custom_id']=prodata.custom_id
-                    form = PropertyForm(post_data,instance=prodata)
+                prodata=Property.objects.filter(id=formidtemp, landload=request.user).first()
+                if not prodata:
+                    return JsonResponse({
+                        'success': False,
+                        'errors': {'formid1': ['The property could not be found. Refresh and try again.']},
+                    }, status=404)
+                # Existing listing rental type controls are disabled in the UI,
+                # so browsers omit them from POST. Preserve the stored value.
+                if not post_data.get('rental_type'):
+                    post_data['rental_type'] = prodata.rental_type
+                if not post_data.get('number_of_flat'):
+                    post_data['number_of_flat']=prodata.number_of_flat
+                # if not post_data.get('custom_id'):
+                #     post_data.get['custom_id']=prodata.custom_id
+                form = PropertyForm(post_data,instance=prodata)
                 
                 
                 
@@ -1036,7 +1076,7 @@ def listing_list(request):
         year, month = today.year, today.month
 
     data = []
-    tenant_qs  = Property.objects.filter(landload=request.user).order_by('-id')
+    tenant_qs  = Property.objects.filter(landload=request.user).order_by('display_order', 'id')
     payment_totals = dict(
         Payment.objects.filter(
             landload=request.user, is_active=True,
@@ -1060,8 +1100,8 @@ def listing_list(request):
             'earning':round(earning, 2),
             'expenses':round(expenses, 2),
             'profit':round(earning - expenses, 2),
-            'dues': "---",
-            'loss': "---",
+            'dues': "0.0",
+            'loss': "0.0",
             'property_status': obj.property_status,
         })
 

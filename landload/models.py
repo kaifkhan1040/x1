@@ -33,6 +33,7 @@ class Property(models.Model):
     landload = models.ForeignKey(CustomUser,on_delete=models.CASCADE,blank=True,null=True)
     rental_type= models.CharField(max_length=25,choices=(('Single Ownership','Single Ownership'),('Multi Ownership','Multi Ownership' )),blank=False)
     is_active =models.BooleanField(default=True)
+    display_order = models.PositiveIntegerField(default=0)
     property_description = models.TextField(blank=True,null=True)
     created_at = models.DateTimeField(default=timezone.now,blank=True)
   
@@ -41,6 +42,11 @@ class Property(models.Model):
         return f"{self.property_name} - {self.landlord_name}"
     
     def save(self, *args, **kwargs):
+        if not self.pk and not self.display_order and self.landload_id:
+            current_max_order = Property.objects.filter(
+                landload_id=self.landload_id
+            ).aggregate(max_order=models.Max('display_order'))['max_order'] or 0
+            self.display_order = current_max_order + 1
         if not self.custom_id:
             with transaction.atomic():
                 # Lock the table during ID generation
@@ -373,6 +379,10 @@ class Payment(models.Model):
     is_active = models.BooleanField(default=True)
     landload = models.ForeignKey(CustomUser,on_delete=models.CASCADE)
     # is_active =models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'Income'
+        verbose_name_plural = 'Income'
 
 
     def save(self, *args, **kwargs):

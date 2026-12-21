@@ -474,7 +474,7 @@
                 </li>
                 <li class="menu-item {% if is_payment %}active{% endif %}" {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>
                   <a href="{% if is_locked %}#{% else %}{% url 'landload:payment' %}{% endif %}" class="menu-link">
-                    <div data-i18n="Payments">Payments</div>
+                    <div data-i18n="Income">Income</div>
                   </a>
                 </li>
                 <li class="menu-item {% if is_expence %}active{% endif %}" {% if is_locked %}disabled readonly{% endif %} {% if is_locked %} style="pointer-events: none; opacity: 0.6; cursor: not-allowed;"{% endif %}>

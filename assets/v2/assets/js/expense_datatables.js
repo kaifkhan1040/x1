@@ -33,9 +33,23 @@ document.addEventListener('DOMContentLoaded', function (e) {
 
   if (dt_basic_table) {
     const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
-    let tableTitle = document.createElement('h5');
-    tableTitle.classList.add('card-title', 'mb-0', 'text-md-start', 'text-center', 'pb-md-0', 'pb-6');
-    tableTitle.innerHTML = 'Expenses';
+    let tableTitle = document.createElement('div');
+    tableTitle.className = 'expense-summary-bar';
+    tableTitle.innerHTML = `
+      <div class="expense-summary-item">
+        <span class="expense-summary-icon bg-label-primary text-primary"><i class="icon-base ti tabler-receipt"></i></span>
+        <div class="expense-summary-copy">
+          <span class="expense-summary-title">Expenses recorded</span>
+          <div class="expense-summary-detail"><span>Total Expenses</span><span id="expense-total-count">0</span></div>
+        </div>
+      </div>
+      <div class="expense-summary-item">
+        <span class="expense-summary-icon bg-label-warning text-warning"><i class="icon-base ti tabler-currency-dollar"></i></span>
+        <div class="expense-summary-copy">
+          <span class="expense-summary-title">Total spent</span>
+          <div class="expense-summary-detail"><span>Total Amount</span><span id="expense-total-amount">${currencySymbol}0.00</span></div>
+        </div>
+      </div>`;
     dt_basic = new DataTable(dt_basic_table, {
       ajax: {
                     url: '/landlord/expenses_list',
@@ -127,6 +141,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
       },
       order: [[2, 'desc']],
       layout: {
+        topStart: null,
+        topEnd: null,
         top2Start: {
           rowClass: 'row card-header flex-column flex-md-row border-bottom mx-0 px-3',
           features: [tableTitle]
@@ -352,22 +368,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
               ]
             }
           ]
-        },
-        topStart: {
-          rowClass: 'row mx-0 px-3 my-0 justify-content-between border-bottom',
-          features: [
-            {
-              pageLength: {
-                menu: [10, 25, 50, 100],
-                text: 'Show_MENU_entries'
-              }
-            }
-          ]
-        },
-        topEnd: {
-          search: {
-            placeholder: ''
-          }
         },
         bottomStart: {
           rowClass: 'row mx-3 justify-content-between',
