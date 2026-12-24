@@ -1,0 +1,135 @@
+{% extends 'landload/basic.html' %}
+{% load static %}
+
+{% block style %}
+<style>
+  .profile-settings-card { margin-bottom: 1.5rem; }
+  .profile-avatar { width: 100px; height: 100px; object-fit: cover; }
+  .account-file-input { display: none; }
+  .profile-settings-fields { row-gap: 1.5rem; }
+  .profile-tab-content { padding-top: 1.5rem; }
+</style>
+{% endblock style %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="mb-1">Account Settings</h4>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Account Settings</li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}
+  {% endif %}
+
+  <div class="card profile-settings-card">
+    <div class="card-header border-bottom">
+      <ul class="nav nav-tabs card-header-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link {% if active_tab == 'account' %}active{% endif %}" href="{% url 'landload:user_profile' %}" role="tab" aria-selected="{% if active_tab == 'account' %}true{% else %}false{% endif %}">
+            <i class="icon-base ti tabler-user me-1"></i>Account
+          </a>
+        </li>
+        <li class="nav-item" role="presentation">
+          <a class="nav-link {% if active_tab == 'security' %}active{% endif %}" href="{% url 'landload:user_profile' %}?tab=security" role="tab" aria-selected="{% if active_tab == 'security' %}true{% else %}false{% endif %}">
+            <i class="icon-base ti tabler-lock me-1"></i>Password
+          </a>
+        </li>
+      </ul>
+    </div>
+    {% if active_tab == 'account' %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger m-4 mb-0">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="card-body">
+        <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-4">
+          <img id="profile-image-preview" src="{% if request.user.image %}{{ request.user.image.url }}{% else %}{% static 'v2/assets/img/avatars/1.png' %}{% endif %}"
+               alt="User profile photo" class="profile-avatar rounded">
+          <div>
+            <label for="{{ form.image.id_for_label }}" class="btn btn-primary me-2 mb-2">Upload new photo</label>
+            {{ form.image }}
+            {% comment %} <button type="button" class="btn btn-label-secondary mb-2" id="reset-profile-image">Reset</button> {% endcomment %}
+            <div class="text-body-secondary small">Allowed JPG or PNG.</div>
+            {% for error in form.image.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row gx-4 gy-4 profile-settings-fields">
+          {% for field in form %}
+            {% if field.name != 'image' %}
+            <div class="col-12 {% if field.name == 'address' %}col-lg-12{% else %}col-md-6{% endif %} form-control-validation">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.name == 'email' %}<div class="form-text">Email address cannot be changed.</div>{% endif %}
+              {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div class="mt-4 d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary me-sm-2">Save changes</button>
+          <a href="{% url 'landload:home' %}" class="btn btn-label-secondary">Cancel</a>
+        </div>
+      </div>
+    </form>
+    {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="change_password">
+      <div class="card-body profile-tab-content">
+        <div class="mb-4">
+          <h5 class="mb-1">Change password</h5>
+          <p class="text-body-secondary mb-0">Choose a strong password you have not used before.</p>
+        </div>
+        {% if password_form.non_field_errors %}<div class="alert alert-danger">{{ password_form.non_field_errors }}</div>{% endif %}
+        <div class="row gx-4 gy-4 profile-settings-fields">
+          {% for field in password_form %}
+            <div class="col-12 col-md-8 col-lg-4 form-control-validation">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+              {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="mt-4 d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">Update password</button>
+          <a href="{% url 'landload:user_profile' %}" class="btn btn-label-secondary">Cancel</a>
+        </div>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const imageInput = document.getElementById('{{ form.image.id_for_label }}');
+  const imagePreview = document.getElementById('profile-image-preview');
+  const resetButton = document.getElementById('reset-profile-image');
+  if (!imageInput || !imagePreview) return;
+  const originalImage = imagePreview.src;
+  let previewUrl = null;
+  imageInput.addEventListener('change', function () {
+    const file = this.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    imagePreview.src = previewUrl;
+  });
+  resetButton?.addEventListener('click', function () {
+    imageInput.value = '';
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    imagePreview.src = originalImage;
+  });
+});
+</script>
+{% endblock content %}

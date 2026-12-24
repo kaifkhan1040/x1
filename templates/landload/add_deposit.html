@@ -143,7 +143,7 @@ $(function () {
       let options = '<option value="">Select room</option>';
       response.existing_rooms.forEach(function (room) {
         const selected = String(room.id) === String(selectedRoomId) ? 'selected' : '';
-        options += `<option value="${room.id}" ${selected}>${$('<div>').text(room.room_code).html()}</option>`;
+        options += `<option value="${room.id}" ${selected}>${$('<div>').text(room.room_count).html()}</option>`;
       });
       roomSelect.html(options).prop('disabled', readOnly);
       if (selectedRoomId) loadTenants(propertyId, selectedRoomId, selectedTenantId);

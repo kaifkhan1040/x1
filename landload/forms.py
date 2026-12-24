@@ -23,6 +23,7 @@ class PropertyForm(ModelForm):
         self.fields['property_status'].widget.attrs.update({'class': 'form-select valid'})
         self.fields['number_of_flat'].widget.attrs.update({'class': 'form-select valid','required':True})
         self.fields['created_at'].widget.attrs.update({'class': 'form-select valid','required':False})
+        self.fields['display_order'].widget.attrs.update({'class': 'form-control valid', 'min': 1, 'step': 1})
         self.fields['cost'].widget.attrs.update({'class': 'form-control valid'})
         self.fields['start_date'].widget.attrs.update({'class': 'form-control valid'})
         self.fields['property_description'].widget.attrs.update({'class': 'form-control valid','rows': 5})
@@ -518,7 +519,8 @@ class ManagerTenantForm(forms.Form):
             available_rooms = available_rooms.none()
         if self.tenant_instance and self.tenant_instance.room_id:
             available_rooms = available_rooms | Rooms.objects.filter(pk=self.tenant_instance.room_id, property__landload=landlord)
-        self.fields['room'].queryset = available_rooms.order_by('room_code')
+        self.fields['room'].queryset = available_rooms.order_by('room_count')
+        self.fields['room'].label_from_instance = lambda room: room.room_count
 
     def clean(self):
         cleaned_data = super().clean()

@@ -70,28 +70,18 @@ class UserProfileForm(ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['first_name'].widget.attrs.update({'class': 'form-control valid'})
         self.fields['last_name'].widget.attrs.update({'class': 'form-control'})
-        self.fields['email'].widget.attrs.update({'class': 'form-control'})
+        self.fields['email'].widget.attrs.update({'class': 'form-control', 'readonly': True})
+        self.fields['email'].disabled = True
         self.fields['phone_number'].widget.attrs.update({'class': 'form-control','maxlength':10,'minlength':10})
         self.fields['address'].widget.attrs.update({'class': 'form-control'})
-        self.fields['state'].widget.attrs.update({'class': 'form-control'})
-        self.fields['salary'].widget.attrs.update({'class': 'form-control'})
-        self.fields['designation'].widget.attrs.update({'class': 'form-control'})
-        self.fields['zipcode'].widget.attrs.update({'class': 'form-control'})
-        self.fields['image'].widget.attrs.update({'hidden': False,"id":'account-upload-form'})
-        self.fields['country'].widget.attrs.update({'class': 'select2 form-control customtext-change'})
+        self.fields['image'].widget = forms.FileInput(attrs={
+            'class': 'account-file-input',
+            'accept': 'image/png,image/jpeg',
+        })
 
     class Meta:
             model = CustomUser
-            fields = ('first_name', 'last_name','email','phone_number','address',
-            'state','zipcode','image','salary','designation','dob','doj','country')
-            widgets = {
-            'dob':DateInput(attrs={
-                'type': 'date',
-                'class': "form-control mb-2",}),
-            'doj':DateInput(attrs={
-                'type': 'date',
-                'class': "form-control mb-2",}),
-                }
+            fields = ('first_name', 'last_name', 'email', 'phone_number', 'address', 'image')
 
     # widgets = {
     #         'first_name': forms.TextInput(attrs={'class': 'form-control', 'id': 'accountFirstName'}),

@@ -39,15 +39,15 @@ document.addEventListener('DOMContentLoaded', function (e) {
       <div class="expense-summary-item">
         <span class="expense-summary-icon bg-label-primary text-primary"><i class="icon-base ti tabler-receipt"></i></span>
         <div class="expense-summary-copy">
-          <span class="expense-summary-title">Expenses recorded</span>
-          <div class="expense-summary-detail"><span>Total Expenses</span><span id="expense-total-count">0</span></div>
+          <span class="expense-summary-title">Total No of Records</span>
+          <div class="expense-summary-detail"><span id="expense-total-count">0</span></div>
         </div>
       </div>
       <div class="expense-summary-item">
         <span class="expense-summary-icon bg-label-warning text-warning"><i class="icon-base ti tabler-currency-dollar"></i></span>
         <div class="expense-summary-copy">
-          <span class="expense-summary-title">Total spent</span>
-          <div class="expense-summary-detail"><span>Total Amount</span><span id="expense-total-amount">${currencySymbol}0.00</span></div>
+          <span class="expense-summary-title">Total Amount Spent</span>
+          <div class="expense-summary-detail"><span id="expense-total-amount">${currencySymbol}0.00</span></div>
         </div>
       </div>`;
     dt_basic = new DataTable(dt_basic_table, {
@@ -126,10 +126,16 @@ document.addEventListener('DOMContentLoaded', function (e) {
           orderable: false,
           searchable: false,
           render: function (data, type, full, meta) {
+            if (type !== 'display') return '';
             return (
-              `<div class="d-inline-flex gap-1">
-                <a href="/landlord/expense-view/${encodeURIComponent(full.id)}/" class="btn btn-sm btn-outline-primary">View</a>
-                <a href="/landlord/expense-update/${full.pk}/" class="btn btn-sm btn-outline-secondary">Edit</a>
+              `<div class="dropdown">
+                <button class="btn btn-sm btn-icon dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Expense actions">
+                  <i class="icon-base ti tabler-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item" href="/landlord/expense-view/${encodeURIComponent(full.id)}/">More Details</a></li>
+                  <li><a class="dropdown-item" href="/landlord/expense-update/${full.pk}/">Edit Expense</a></li>
+                </ul>
               </div>`
             );
           }

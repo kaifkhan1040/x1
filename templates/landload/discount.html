@@ -71,7 +71,7 @@
           <div class="dropdown discount-room-filter">
             <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="discountRoomToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="discountRoomLabel">All rooms</span></button>
             <div class="dropdown-menu w-100 p-2 discount-room-menu" aria-labelledby="discountRoomToggle">
-              {% for room in rooms %}<div class="form-check mb-1 discount-room-option" data-property="{{ room.property_id }}"><input class="form-check-input discount-room-checkbox" type="checkbox" value="{{ room.id }}" id="discount-room-{{ room.id }}"><label class="form-check-label" for="discount-room-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="small text-muted">No rooms available</span>{% endfor %}
+              {% for room in rooms %}<div class="form-check mb-1 discount-room-option" data-property="{{ room.property_id }}"><input class="form-check-input discount-room-checkbox" type="checkbox" value="{{ room.id }}" id="discount-room-{{ room.id }}"><label class="form-check-label" for="discount-room-{{ room.id }}">{{ room.room_count }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="small text-muted">No rooms available</span>{% endfor %}
             </div>
           </div>
         </div>
@@ -101,7 +101,7 @@
             <td>{{ discount.discount_type }}</td>
             <td>{% if discount.tenant.user %}{{ discount.tenant.user.get_full_name|default:discount.tenant.user.email }}{% else %}{{ discount.tenant.custom_id }}{% endif %}</td>
             <td>{{ discount.property.property_name }}</td>
-            <td>{{ discount.room.room_code }}</td>
+            <td>{{ discount.room.room_count }}</td>
             <td>{{ discount.amount }}</td>
             <td>
               <div class="dropdown">

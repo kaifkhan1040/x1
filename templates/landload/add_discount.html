@@ -96,7 +96,7 @@ $(function () {
       if (String(propertySelect.val()) !== String(propertyId)) return;
       let options = '<option value="">Select room</option>';
       response.existing_rooms.forEach(function (room) {
-        options += `<option value="${room.id}" ${String(room.id) === String(roomId) ? 'selected' : ''}>${$('<div>').text(room.room_code).html()}</option>`;
+        options += `<option value="${room.id}" ${String(room.id) === String(roomId) ? 'selected' : ''}>${$('<div>').text(room.room_count).html()}</option>`;
       });
       roomSelect.html(options).prop('disabled', false);
       if (roomId) loadTenants(propertyId, roomId, tenantId);

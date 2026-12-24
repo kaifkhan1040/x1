@@ -15,7 +15,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
 
-    <title>X1</title>
+    <title>Rozario Accommodation</title>
 
     <meta name="description" content="" />
 
@@ -529,12 +529,12 @@
                 <div data-i18n="User">User</div>
               </a>
             </li> {% endcomment %}
-            <li class="menu-item {% if is_locked %}active{% endif %} disabled readonly "  >
+            {% comment %} <li class="menu-item {% if is_locked %}active{% endif %} disabled readonly "  >
               <a href="{% if is_locked %}#{% else %}#{% endif %}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-lock"></i>
                 <div data-i18n="User">User</div>
               </a>
-            </li>
+            </li> {% endcomment %}
             <!-- Academy menu start -->
            
          
@@ -1013,12 +1013,12 @@
                     href="javascript:void(0);"
                     data-bs-toggle="dropdown">
                     <div class="avatar avatar-online">
-                      <img src="{% static 'v2/assets/img/avatars/1.png' %}" alt class="rounded-circle" />
+                      <img src="{% if user.image %}{{ user.image.url }}{% else %}{% static 'v2/assets/img/avatars/1.png' %}{% endif %}" alt class="rounded-circle" />
                     </div>
                   </a>
                   <ul class="dropdown-menu dropdown-menu-end">
                     <li>
-                      <a class="dropdown-item mt-0" href="#">
+                      <a class="dropdown-item mt-0" href="{% url 'landload:user_profile' %}">
                         <div class="d-flex align-items-center">
                           <div class="flex-shrink-0 me-2">
                             <div class="avatar avatar-online">
@@ -1033,15 +1033,15 @@
                       </a>
                     </li>
                     <li>
-                      <div class="dropdown{% comment %}-divider{% endcomment %} my-1 mx-n2"></div>
+                      <div class="dropdown-divider my-1 mx-n2"></div>
                     </li>
-                    {% comment %} <li>
-                      <a class="dropdown-item" href="pages-profile-user.html">
+                    <li>
+                      <a class="dropdown-item" href="{% url 'landload:user_profile' %}">
                         <i class="icon-base ti tabler-user me-3 icon-md"></i
                         ><span class="align-middle">My Profile</span>
                       </a>
                     </li>
-                    <li>
+                    {% comment %} <li>
                       <a class="dropdown-item" href="pages-account-settings-account.html">
                         <i class="icon-base ti tabler-settings me-3 icon-md"></i
                         ><span class="align-middle">Settings</span>

@@ -2,6 +2,11 @@
 {% load static %}
 {% block style %}
     <link rel="stylesheet" href="{% static 'v2/assets/vendor/libs/chartjs/chartjs.css' %}" />
+    <style>
+      .dashboard-period-filter select { height: 2.5rem; }
+      .dashboard-period-filter select:first-child { width: 5.25rem; }
+      .dashboard-period-filter select:nth-child(2) { width: 6.25rem; }
+    </style>
 {% endblock style %}
 {% block content %}
  <div class="container-xxl flex-grow-1 container-p-y">
@@ -10,6 +15,15 @@
     {% comment %} <div class="content-body"> {% endcomment %}
         
         <!-- users list start -->
+            <form method="get" class="dashboard-period-filter d-flex flex-wrap align-items-center justify-content-end gap-2 mb-3" aria-label="Dashboard date filter">
+              <select class="form-select" name="month" aria-label="Filter dashboard by month">
+                {% for month in month_choices %}<option value="{{ month.value }}" {% if month.value == current_month %}selected{% endif %}>{{ month.label }}</option>{% endfor %}
+              </select>
+              <select class="form-select" name="year" aria-label="Filter dashboard by year">
+                {% for year in filter_years %}<option value="{{ year }}" {% if year == current_year %}selected{% endif %}>{{ year }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="btn btn-primary">Go</button>
+            </form>
         
             <div class="row g-6">
                 {% comment %} <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xxl-2">
@@ -81,25 +95,25 @@
                       <div class="d-flex  align-items-center mb-2">
                         <div class="avatar me-4">
                           <span class="avatar-initial rounded bg-label-primary"
-                            ><i class="icon-base ti tabler-currency-dollar icon-28px"></i
+                            ><i class="icon-base ti tabler-currency-pound icon-28px"></i
                           ></span>
                         </div>
                         <h4 class="mb-0">REVENUE</h4>
                       </div>
-                        <div class=" d-flex justify-content-center justify-content-between">
-                            <span class="text-heading fw-medium">Net Profit</span>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-heading fw-medium">Profit</span>
                             <small class="text-body-secondary">{{symbol|safe}} {{profit|floatformat:2}}</small>
                         </div>
 
-                        <div class=" d-flex justify-content-between">
+                        <div class="d-flex justify-content-between">
                             <span class="text-heading fw-medium">Income</span>
                             <small class="text-body-secondary">{{symbol|safe}} {{total_earnings|floatformat:2}}</small>
                         </div>
 
-                        {% comment %} <div class=" d-flex justify-content-between">
+                        <div class="d-flex justify-content-between">
                             <span class="text-heading fw-medium">Expenses</span>
                             <small class="text-body-secondary">{{symbol|safe}} {{total_expenses|floatformat:2}}</small>
-                        </div> {% endcomment %}
+                        </div>
 
                         <div class="d-flex justify-content-between">
                             <span class="text-heading fw-medium">Loss</span>
@@ -120,22 +134,27 @@
                         <h4 class="mb-0">DUES</h4>
                       </div>
                       
-                      <div class=" d-flex justify-content-between">
+                      <div class="d-flex justify-content-between">
                             <span class="text-heading fw-medium">Total Dues</span>
                             <small class="text-body-secondary">{{symbol|safe}} {{total_dues|floatformat:2}}</small>
                         </div>
 
-                        <div class=" d-flex justify-content-between">
-                            <span class="text-heading fw-medium">Longest Due</span>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-heading fw-medium">Total No.</span>
+                            <small class="text-body-secondary">{{due_count}}</small>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <span class="text-heading fw-medium">Longest</span>
                             <small class="text-body-secondary">
-                              {% if longest_due %}{{longest_due.tenant_name|truncatechars:12}} · {{longest_due.paid_date|date:"d M Y"}}{% else %}—{% endif %}
+                              {% if longest_due %}{{longest_due.name|truncatechars:16}}{% else %}—{% endif %}
                             </small>
                         </div>
 
-                        <div class=" d-flex justify-content-between">
-                            <span class="text-heading fw-medium">Highest Due</span>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-heading fw-medium">Highest</span>
                             <small class="text-body-secondary">
-                              {% if highest_due %}{{symbol|safe}} {{highest_due.amount|floatformat:2}}{% else %}—{% endif %}
+                              {% if highest_due %}{{symbol|safe}} {{highest_due.balance|floatformat:2}}{% else %}{{symbol|safe}} 0.00{% endif %}
                             </small>
                         </div>
 
@@ -206,12 +225,11 @@
                 </div> {% endcomment %}
 
 
-                <div class="col-xxl-8 col-12">
+                <div class="col-xxl-12 col-12">
                   <div class="card h-100">
                     <div class="card-header d-flex justify-content-between">
                       <div class="card-title m-0">
-                        <h5 class="mb-1">Earning Reports</h5>
-                        <p class="card-subtitle">Yearly Earnings Overview</p>
+                        <h5 class="mb-1">Revenue Trend</h5>
                       </div>
                       <div>
                       <select name="year" id="year_id" class="form-select form-select-sm" required>
@@ -282,7 +300,7 @@
                             <div class="badge bg-label-secondary rounded p-2">
                               <i class="icon-base ti tabler-currency-dollar icon-md"></i>
                             </div>
-                            <h6 class="tab-widget-title mb-0 mt-2">Spend vs<br> Earned</h6>
+                            <h6 class="tab-widget-title mb-0 mt-2">Income vs<br> Expenses</h6>
                           </a>
                         </li>
                         <li class="nav-item">
@@ -297,7 +315,7 @@
                             <div class="badge bg-label-secondary rounded p-2">
                               <i class="icon-base ti tabler-chart-pie-2 icon-md"></i>
                             </div>
-                            <h6 class="tab-widget-title mb-0 mt-2">Maintenance</h6>
+                            <h6 class="tab-widget-title mb-0 mt-2">Income</h6>
                           </a>
                         </li>
                         <li class="nav-item">
@@ -306,11 +324,13 @@
                             class="nav-link btn d-flex align-items-center justify-content-center flex-column "
                             role="tab"
                             data-bs-toggle="tab"
+                            data-bs-target="#navs-expense-id"
+                            aria-controls="navs-expense-id"
                             aria-selected="false">
                             <div class="badge bg-label-secondary rounded p-2">
                                <i class="icon-base ti tabler-file-invoice icon-md"></i>
                             </div>
-                            <h6 class="tab-widget-title mb-0 mt-2">Bills</h6>
+                            <h6 class="tab-widget-title mb-0 mt-2">Expense</h6>
                           </a>
                         </li>
                       </ul>
@@ -325,7 +345,12 @@
                           <div id="earningReportsTabsProfit"></div>
                         </div>
                         <div class="tab-pane fade" id="navs-income-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total income for selected year: <strong id="yearlyIncomeTotal">{{symbol|safe}}0.00</strong></div>
                           <div id="earningReportsTabsIncome"></div>
+                        </div>
+                        <div class="tab-pane fade" id="navs-expense-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total expense for selected year: <strong id="yearlyExpenseTotal">{{symbol|safe}}0.00</strong></div>
+                          <div id="earningReportsTabsExpense"></div>
                         </div>
                       </div>
                     </div>
@@ -348,11 +373,11 @@
                   </div>
                 </div> {% endcomment %}
 
-                <div class="col-lg-4 col-12">
+                {% comment %} <div class="col-lg-4 col-12">
                   <div class="card h-100">
                     <div class="card-header header-elements">
                       <h5 class="card-title mb-0">Occupied vs Empty</h5>
-                      <div class="card-header-elements ms-auto py-0 dropdown">
+                      <div class="card-header-elements ms-auto py-0 dropdown"> {% endcomment %}
                         {% comment %} <button
                           type="button"
                           class="btn dropdown-toggle hide-arrow p-0"
@@ -366,142 +391,58 @@
                           <a class="dropdown-item" href="javascript:void(0);">Last Month</a>
                           <a class="dropdown-item" href="javascript:void(0);">Last Year</a>
                         </div> {% endcomment %}
-                      </div>
+                      {% comment %} </div>
                     </div>
                     <div class="card-body">
                       <canvas id="polarChart" class="chartjs" data-height="337"></canvas>
                     </div>
                   </div>
-                </div>
+                </div> {% endcomment %}
 
                 {% comment %} profit by property {% endcomment %}
 
-                 <div class="col-xxl-4 col-md-6 order-1 order-xl-0">
+                 <div class="col-xxl-6 col-md-6 order-1 order-xl-0">
                   <div class="card h-100">
-                    <div class="card-header d-flex justify-content-between">
-                      <div class="card-title mb-0">
-                        <h5 class="mb-1">Profit by Properties</h5>
-                        <p class="card-subtitle">Monthly profit Overview</p>
-                      </div>
-                      <div class="dropdown">
-                        {% comment %} <button
-                          class="btn btn-text-secondary btn-icon rounded-pill text-body-secondary border-0 me-n1"
-                          type="button"
-                          id="salesByCountry"
-                          data-bs-toggle="dropdown"
-                          aria-haspopup="true"
-                          aria-expanded="false">
-                          <i class="icon-base ti tabler-dots-vertical icon-22px text-body-secondary"></i>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end" aria-labelledby="salesByCountry">
-                          <a class="dropdown-item" href="javascript:void(0);">Download</a>
-                          <a class="dropdown-item" href="javascript:void(0);">Refresh</a>
-                          <a class="dropdown-item" href="javascript:void(0);">Share</a>
-                        </div> {% endcomment %}
-                      </div>
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <h5 class="mb-0">Profit by Property</h5>
+                      <form method="get" class="d-flex align-items-center gap-2">
+                        <input type="hidden" name="month" value="{{ current_month }}"><input type="hidden" name="year" value="{{ current_year }}">
+                        <input type="hidden" name="loss_month" value="{{ loss_month }}"><input type="hidden" name="loss_year" value="{{ loss_year }}">
+                        <select class="form-select form-select-sm" name="profit_month" aria-label="Profit month">
+                          {% for month in month_choices %}<option value="{{ month.value }}" {% if month.value == profit_month %}selected{% endif %}>{{ month.label }}</option>{% endfor %}
+                        </select>
+                        <select class="form-select form-select-sm" name="profit_year" aria-label="Profit year">
+                          {% for year in chart_period_years %}<option value="{{ year }}" {% if year == profit_year %}selected{% endif %}>{{ year }}</option>{% endfor %}
+                        </select>
+                        <button class="btn btn-sm btn-primary" type="submit">Go</button>
+                      </form>
                     </div>
-                    <div class="card-body">
-                      <ul class="p-0 m-0" style="max-height: 400px; overflow-y: auto;">
-                        {% for i in profit_by_property %}
-                        <li class="d-flex align-items-center mb-4">
-                          <div class="avatar flex-shrink-0 me-4">
-                            <i class="fis fi fi-us rounded-circle fs-2"></i>
-                          </div>
-                          <div class="d-flex w-100 flex-wrap align-items-center justify-content-between gap-2">
-                            <div class="me-2">
-                              <div class="d-flex align-items-center">
-                                <h6 class="mb-0 me-1">{{symbol|safe}} {{i.this_month_profit}}</h6>
-                              </div>
-                              <small class="text-body">{{i.property_name}}</small>
-                            </div>
-                            {% if i.change_status == 'increase' %}
-                            <div class="user-progress">
-                              <p class="text-success fw-medium mb-0 d-flex align-items-center gap-1">
-                                <i class="icon-base ti tabler-chevron-up"></i>
-                                {{i.percent_change}}%
-                              </p>
-                            </div>
-                            {% else %}
-                             <div class="user-progress">
-                              <p class="text-danger fw-medium mb-0 d-flex align-items-center gap-1">
-                                <i class="icon-base ti tabler-chevron-down"></i>
-                                {{i.percent_change}}%
-                              </p>
-                            </div>
-                            {% endif %}
-                          </div>
-                        </li>
-                     {% endfor %}
-                      </ul>
+                    <div class="card-body"><div id="profitByPropertyChart"></div>
+                      {% if not profit_by_property %}<p class="text-body-secondary text-center mb-0">No profit data for this month.</p>{% endif %}
                     </div>
                   </div>
                 </div>
                 {% comment %} profit by property {% endcomment %}
 
                 {% comment %} loss by property {% endcomment %}
-                 <div class="col-xxl-4 col-md-6 order-1 order-xl-0">
+                 <div class="col-xxl-6 col-md-6 order-1 order-xl-0">
                   <div class="card h-100">
-                    <div class="card-header d-flex justify-content-between">
-                      <div class="card-title mb-0">
-                        <h5 class="mb-1">Loss by Properties</h5>
-                        <p class="card-subtitle">Monthly Loss Overview</p>
-                      </div>
-                      <div class="dropdown">
-                        {% comment %} <button
-                          class="btn btn-text-secondary btn-icon rounded-pill text-body-secondary border-0 me-n1"
-                          type="button"
-                          id="salesByCountry"
-                          data-bs-toggle="dropdown"
-                          aria-haspopup="true"
-                          aria-expanded="false">
-                          <i class="icon-base ti tabler-dots-vertical icon-22px text-body-secondary"></i>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end" aria-labelledby="salesByCountry">
-                          <a class="dropdown-item" href="javascript:void(0);">Download</a>
-                          <a class="dropdown-item" href="javascript:void(0);">Refresh</a>
-                          <a class="dropdown-item" href="javascript:void(0);">Share</a>
-                        </div> {% endcomment %}
-                      </div>
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <h5 class="mb-0">Loss by Property</h5>
+                      <form method="get" class="d-flex align-items-center gap-2">
+                        <input type="hidden" name="month" value="{{ current_month }}"><input type="hidden" name="year" value="{{ current_year }}">
+                        <input type="hidden" name="profit_month" value="{{ profit_month }}"><input type="hidden" name="profit_year" value="{{ profit_year }}">
+                        <select class="form-select form-select-sm" name="loss_month" aria-label="Loss month">
+                          {% for month in month_choices %}<option value="{{ month.value }}" {% if month.value == loss_month %}selected{% endif %}>{{ month.label }}</option>{% endfor %}
+                        </select>
+                        <select class="form-select form-select-sm" name="loss_year" aria-label="Loss year">
+                          {% for year in chart_period_years %}<option value="{{ year }}" {% if year == loss_year %}selected{% endif %}>{{ year }}</option>{% endfor %}
+                        </select>
+                        <button class="btn btn-sm btn-primary" type="submit">Go</button>
+                      </form>
                     </div>
-                    <div class="card-body">
-                      <ul class="p-0 m-0" style="max-height: 400px; overflow-y: auto;">
-                        {% for i in loss_by_property %}
-                        <li class="d-flex align-items-center mb-4">
-                          <div class="avatar flex-shrink-0 me-4">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="fs-2 rounded-circle" width="40" height="40" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                              <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                              <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
-                              <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
-                              <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
-                            </svg>
-                          </div>
-
-                          <div class="d-flex w-100 flex-wrap align-items-center justify-content-between gap-2">
-                            <div class="me-2">
-                              <div class="d-flex align-items-center">
-                                <h6 class="mb-0 me-1">{{symbol|safe}} {{i.this_month_profit}}</h6>
-                              </div>
-                              <small class="text-body">{{i.property_name}}</small>
-                            </div>
-                            {% if i.change_status == 'loss-to-profit' %}
-                            <div class="user-progress">
-                              <p class="text-success fw-medium mb-0 d-flex align-items-center gap-1">
-                                <i class="icon-base ti tabler-chevron-up"></i>
-                                {{i.percent_change}}%
-                              </p>
-                            </div>
-                            {% else %}
-                             <div class="user-progress">
-                              <p class="text-danger fw-medium mb-0 d-flex align-items-center gap-1">
-                                <i class="icon-base ti tabler-chevron-down"></i>
-                                {{i.percent_change}}%
-                              </p>
-                            </div>
-                            {% endif %}
-                          </div>
-                        </li>
-                     {% endfor %}
-                      </ul>
+                    <div class="card-body"><div id="lossByPropertyChart"></div>
+                      {% if not loss_by_property %}<p class="text-body-secondary text-center mb-0">No loss data for this month.</p>{% endif %}
                     </div>
                   </div>
                 </div>
@@ -861,6 +802,8 @@
      
   // Pass Django context variables into JS
   const chartData = JSON.parse('{{ chart_data|safe|escapejs }}');
+  const profitPropertyData = JSON.parse('{{ profit_property_chart|safe|escapejs }}');
+  const lossPropertyData = JSON.parse('{{ loss_property_chart|safe|escapejs }}');
   (function () {
   let cardColor, labelColor, fontFamily, headingColor, shadeColor, legendColor, borderColor, barBgColor;
   if (isDarkStyle) {
@@ -875,11 +818,42 @@
   legendColor = config.colors.bodyColor;
   borderColor = config.colors.borderColor;
   headingColor = config.colors.headingColor;
-  function EarningReportsBarChart(arrayData, highlightData) {
+  function renderPropertyBarChart(elementId, dataset, color) {
+    const element = document.getElementById(elementId);
+    if (!element || !dataset.labels.length) return;
+    new ApexCharts(element, {
+      chart: { type: 'bar', height: 320, toolbar: { show: false } },
+      series: [{ name: 'Amount', data: dataset.values }],
+      plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '55%', dataLabels: { position: 'top' } } },
+      colors: [color],
+      dataLabels: {
+        enabled: true,
+        formatter: value => '{{ symbol|escapejs }}' + Number(value).toLocaleString(undefined, {maximumFractionDigits: 0}),
+        style: { colors: [headingColor], fontSize: '12px', fontWeight: 500 },
+        offsetY: -5
+      },
+      xaxis: {
+        categories: dataset.labels,
+        labels: { style: { colors: labelColor, fontSize: '11px' }, rotate: -35, trim: true, hideOverlappingLabels: true },
+        axisBorder: { show: false }, axisTicks: { show: false }
+      },
+      yaxis: {
+        min: 0,
+        labels: { style: { colors: labelColor }, formatter: value => Number(value).toLocaleString(undefined, {maximumFractionDigits: 0}) }
+      },
+      grid: { borderColor: borderColor, xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } }, padding: { top: 16, left: 8, right: 12 } },
+      tooltip: { enabled: false },
+      legend: { show: false },
+      states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } }
+    }).render();
+  }
+  renderPropertyBarChart('profitByPropertyChart', profitPropertyData, config.colors.primary);
+  renderPropertyBarChart('lossByPropertyChart', lossPropertyData, config.colors.warning);
+  function EarningReportsBarChart(arrayData, highlightData, fixedScale = true) {
     const basicColor = config.colors_label.primary,
       highlightColor = config.colors.primary;
     var colorArr = [];
-    let maxValue = Math.max(...arrayData);
+    let maxValue = fixedScale ? 50000 : Math.max(10000, Math.ceil(Math.max(...arrayData, 0) / 10000) * 10000);
 
     for (let i = 0; i < arrayData.length; i++) {
       if (i === highlightData) {
@@ -922,7 +896,7 @@
       dataLabels: {
         enabled: true,
         formatter: function (val) {
-          return val + 'k';
+          return '{{ symbol|escapejs }}' + Number(val).toLocaleString(undefined, {maximumFractionDigits: 0});
         },
         offsetY: -30,
         style: {
@@ -964,7 +938,7 @@
         labels: {
           offsetX: -15,
           formatter: function (val) {
-            return parseInt(val / 1) + 'k';
+            return val === 0 ? '0' : (val / 1000) + 'k';
           },
           style: {
             fontSize: '13px',
@@ -973,7 +947,7 @@
           },
           min: 0,
           max: maxValue,
-          tickAmount: 6
+          tickAmount: 5
         }
       },
       responsive: [
@@ -1020,6 +994,11 @@
     return earningReportBarChartOpt;
   }
   var chartJson = 'earning-reports-charts.json';
+  let earningReportsTabsOrders = null;
+  let earningReportsTabsSales = null;
+  let earningReportsTabsProfit = null;
+  let earningReportsTabsIncome = null;
+  let earningReportsTabsExpense = null;
   // Earning Chart JSON data
   function loadChart(year) {
   var earningReportsChart = $.ajax({
@@ -1036,7 +1015,7 @@
   // --------------------------------------------------------------------
   const earningReportsTabsOrdersEl = document.querySelector('#earningReportsTabsOrders'),
     earningReportsTabsOrdersConfig = EarningReportsBarChart(
-      earningReportsChart['data'][0]['chart_data'],
+      earningReportsChart['profit'][0]['chart_data'],
       earningReportsChart['data'][0]['active_option']
     );
  
@@ -1049,28 +1028,47 @@
     earningReportsTabsOrders.render();
   }
   
-  // Earning Reports Tabs Sales
-  // --------------------------------------------------------------------
-  {% comment %} const earningReportsTabsSalesEl = document.querySelector('#earningReportsTabsSales'),
-    earningReportsTabsSalesConfig = EarningReportsBarChart(
-      earningReportsChart['data'][1]['chart_data'],
-      earningReportsChart['data'][1]['active_option']
+  // Loss trend uses the dashboard's property loss calculation.
+  const earningReportsTabsSalesEl = document.querySelector('#earningReportsTabsSales');
+  if (earningReportsTabsSalesEl) {
+    if (earningReportsTabsSales instanceof ApexCharts) earningReportsTabsSales.destroy();
+    earningReportsTabsSales = new ApexCharts(
+      earningReportsTabsSalesEl,
+      EarningReportsBarChart(earningReportsChart['loss'][0]['chart_data'], null)
     );
-  if (typeof earningReportsTabsSalesEl !== undefined && earningReportsTabsSalesEl !== null) {
-    const earningReportsTabsSales = new ApexCharts(earningReportsTabsSalesEl, earningReportsTabsSalesConfig);
     earningReportsTabsSales.render();
-  } {% endcomment %}
+  }
+
+  const incomeValues = earningReportsChart['earning'][0]['chart_data'];
+  const expenseValues = earningReportsChart['expenses'][0]['chart_data'].map(value => Math.abs(value));
+  const currencySymbol = '{{ symbol|escapejs }}';
+  document.getElementById('yearlyIncomeTotal').textContent = currencySymbol + Number(incomeValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('yearlyExpenseTotal').textContent = currencySymbol + Number(expenseValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  const incomeChartElement = document.querySelector('#earningReportsTabsIncome');
+  if (incomeChartElement) {
+    if (earningReportsTabsIncome instanceof ApexCharts) earningReportsTabsIncome.destroy();
+    earningReportsTabsIncome = new ApexCharts(incomeChartElement, EarningReportsBarChart(incomeValues, null, false));
+    earningReportsTabsIncome.render();
+  }
+
+  const expenseChartElement = document.querySelector('#earningReportsTabsExpense');
+  if (expenseChartElement) {
+    if (earningReportsTabsExpense instanceof ApexCharts) earningReportsTabsExpense.destroy();
+    earningReportsTabsExpense = new ApexCharts(expenseChartElement, EarningReportsBarChart(expenseValues, null, false));
+    earningReportsTabsExpense.render();
+  }
   // Earning Reports Tabs Profit
   // --------------------------------------------------------------------
   const earningReportsTabsProfitEl = document.querySelector('#earningReportsTabsProfit'),
     totalRevenueChartOptions = {
       series: [
         {
-          name: 'Earning',
+          name: 'Income',
           data: earningReportsChart['earning'][0]['chart_data'],
         },
         {
-          name: 'Expense',
+          name: 'Expenses',
           data: earningReportsChart['expenses'][0]['chart_data'],
         }
       ],
@@ -1097,7 +1095,12 @@
       },
       colors: [config.colors.primary, config.colors.warning],
       dataLabels: {
-        enabled: false
+        enabled: true,
+        formatter: function (val) {
+          return '{{ symbol|escapejs }}' + Math.abs(Number(val)).toLocaleString(undefined, {maximumFractionDigits: 0});
+        },
+        style: { fontSize: '11px', fontWeight: 500, colors: [headingColor] },
+        background: { enabled: false }
       },
       stroke: {
         curve: 'smooth',

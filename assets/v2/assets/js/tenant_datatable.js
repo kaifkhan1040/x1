@@ -32,11 +32,29 @@ document.addEventListener('DOMContentLoaded', function (e) {
   let dt_basic;
 
   if (dt_basic_table) {
+    const exportCellText = function (value) {
+      if (value === null || value === undefined) return '';
+      if (typeof value === 'string' || typeof value === 'number') {
+        const source = String(value);
+        if (!source.includes('<')) return source.trim();
+        const doc = new DOMParser().parseFromString(source, 'text/html');
+        const names = doc.querySelectorAll('.user-name');
+        if (names.length) {
+          return Array.from(names, el => (el.querySelector('.fw-medium, .d-block') || el).textContent.trim()).join(' ');
+        }
+        return (doc.body.textContent || '').trim();
+      }
+      if (value.nodeType) return (value.textContent || '').trim();
+      return String(value).trim();
+    };
     const tenantFilters = document.querySelector('.tenant-filters');
     const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
+    let selectedMonth = Number(dt_basic_table.dataset.currentMonth);
+    let selectedYear = Number(dt_basic_table.dataset.currentYear);
     const renderCurrency = function (value, type) {
-      if (type !== 'display' || value === null || value === undefined || value === '') return value;
       const amount = Number(value);
+      if (type !== 'display') return Number.isFinite(amount) ? amount : 0;
+      if (value === null || value === undefined || value === '') return value;
       return Number.isFinite(amount) ? `${currencySymbol}${amount.toFixed(2)}` : value;
     };
     let tableTitle = document.createElement('h5');
@@ -45,7 +63,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
     dt_basic = new DataTable(dt_basic_table, {
       ajax: {
                     url: '/landlord/tenant_list',
-                    dataSrc: 'data'
+                    dataSrc: 'data',
+                    data: function (request) {
+                      request.month = selectedMonth;
+                      request.year = selectedYear;
+                    }
                 },
       columns: [
         {
@@ -74,6 +96,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
     },
     {
         data: 'sr',
+        visible: false,
         render: function (data, type, full, meta) {
           return meta.settings._iDisplayStart + meta.row + 1;
         }
@@ -179,38 +202,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       exportOptions: {
                         columns: [2, 3, 4, 5, 6, 7],
                         format: {
-                          body: function (inner, coldex, rowdex) {
-                            if (inner.length <= 0) return inner;
-
-                            // Check if inner is HTML content
-                            if (inner.indexOf('<') > -1) {
-                              const parser = new DOMParser();
-                              const doc = parser.parseFromString(inner, 'text/html');
-
-                              // Get all text content
-                              let text = '';
-
-                              // Handle specific elements
-                              const userNameElements = doc.querySelectorAll('.user-name');
-                              if (userNameElements.length > 0) {
-                                userNameElements.forEach(el => {
-                                  // Get text from nested structure
-                                  const nameText =
-                                    el.querySelector('.fw-medium')?.textContent ||
-                                    el.querySelector('.d-block')?.textContent ||
-                                    el.textContent;
-                                  text += nameText.trim() + ' ';
-                                });
-                              } else {
-                                // Get regular text content
-                                text = doc.body.textContent || doc.body.innerText;
-                              }
-
-                              return text.trim();
-                            }
-
-                            return inner;
-                          }
+                          body: exportCellText
                         }
                       },
                       customize: function (win) {
@@ -299,39 +291,13 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       }
                     },
                     {
-                      extend: 'pdf',
+                      extend: 'pdfHtml5',
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-description me-1"></i>Pdf</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
                         columns: [2, 3, 4, 5, 6, 7],
                         format: {
-                          body: function (inner, coldex, rowdex) {
-                            if (inner.length <= 0) return inner;
-
-                            // Parse HTML content
-                            const parser = new DOMParser();
-                            const doc = parser.parseFromString(inner, 'text/html');
-
-                            let text = '';
-
-                            // Handle user-name elements specifically
-                            const userNameElements = doc.querySelectorAll('.user-name');
-                            if (userNameElements.length > 0) {
-                              userNameElements.forEach(el => {
-                                // Get text from nested structure - try different selectors
-                                const nameText =
-                                  el.querySelector('.fw-medium')?.textContent ||
-                                  el.querySelector('.d-block')?.textContent ||
-                                  el.textContent;
-                                text += nameText.trim() + ' ';
-                              });
-                            } else {
-                              // Handle other elements (status, role, etc)
-                              text = doc.body.textContent || doc.body.innerText;
-                            }
-
-                            return text.trim();
-                          }
+                          body: exportCellText
                         }
                       }
                     },
@@ -446,6 +412,36 @@ document.addEventListener('DOMContentLoaded', function (e) {
     const propertyInputs = Array.from(document.querySelectorAll('.property-filter-checkbox'));
     const propertyLabel = document.getElementById('propertyFilterLabel');
     const tenantNameSearch = document.getElementById('tenantNameSearch');
+    const filterRow = document.querySelector('.tenant-filters .row');
+    if (filterRow) {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const availableYears = (dt_basic_table.dataset.filterYears || String(selectedYear))
+        .split(',').map(Number).filter(Number.isFinite);
+      const periodControl = document.createElement('div');
+      periodControl.className = 'tenant-period-control';
+      const monthSelect = document.createElement('select');
+      monthSelect.className = 'form-select';
+      monthSelect.setAttribute('aria-label', 'Filter tenants by month');
+      months.forEach((month, index) => {
+        const option = new Option(month, String(index + 1), false, index + 1 === selectedMonth);
+        monthSelect.add(option);
+      });
+      const yearSelect = document.createElement('select');
+      yearSelect.className = 'form-select';
+      yearSelect.setAttribute('aria-label', 'Filter tenants by year');
+      availableYears.forEach(year => yearSelect.add(new Option(String(year), String(year), false, year === selectedYear)));
+      const applyPeriod = document.createElement('button');
+      applyPeriod.type = 'button';
+      applyPeriod.className = 'btn btn-primary';
+      applyPeriod.textContent = 'Go';
+      applyPeriod.addEventListener('click', () => {
+        selectedMonth = Number(monthSelect.value);
+        selectedYear = Number(yearSelect.value);
+        dt_basic.ajax.reload();
+      });
+      periodControl.append(monthSelect, yearSelect, applyPeriod);
+      filterRow.prepend(periodControl);
+    }
     const selectedProperties = () => propertyInputs.filter(input => input.checked).map(input => String(input.value));
 
     function refreshPropertyLabel() {

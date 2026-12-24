@@ -75,7 +75,7 @@
 
                                 </div>
                                 <div class="col-md-2 ">
-                                   <a class="btn btn-outline-primary btn-sm mb-1" href="{% url 'landload:tenant_documents' tenant_id=tenant_obj.id %}">Documents</a>
+                                   {% comment %} <a class="btn btn-outline-primary btn-sm mb-1" href="{% url 'landload:tenant_documents' tenant_id=tenant_obj.id %}">Documents</a> {% endcomment %}
                                    {% comment %} <div class="demo-inline-spacing"> {% endcomment %}
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
@@ -86,10 +86,10 @@
                                             <li><a class="dropdown-item" href="{% url 'landload:tenant_view' id=tenant_id %}">Details</a></li>
                                             <li><a class="dropdown-item" href="javascript:void(0);">Payments</a></li>
                                            
-                                            <li><a class="dropdown-item" href="javascript:void(0);">Tickets</a></li>
-                                            <li><a class="dropdown-item" href="javascript:void(0);">Tasks</a></li>
-                                            <li><a class="dropdown-item" href="javascript:void(0);">Logs</a></li>
-                                            <li><a class="dropdown-item" href="javascript:void(0);">Notes</a></li>
+                                            <li><span class="dropdown-item disabled" aria-disabled="true">Tickets</span></li>
+                                            <li><span class="dropdown-item disabled" aria-disabled="true">Tasks</span></li>
+                                            <li><span class="dropdown-item disabled" aria-disabled="true">Logs</span></li>
+                                            <li><span class="dropdown-item disabled" aria-disabled="true">Notes</span></li>
                                             <li><a class="dropdown-item" href="javascript:void(0);">Dues</a></li>
                                             
                                             

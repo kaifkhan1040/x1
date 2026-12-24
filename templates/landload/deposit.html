@@ -80,7 +80,7 @@
           <div class="dropdown deposit-room-filter">
             <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="depositRoomToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="depositRoomLabel">All rooms</span></button>
             <div class="dropdown-menu w-100 p-2 deposit-room-menu" aria-labelledby="depositRoomToggle">
-              {% for room in rooms %}<div class="form-check mb-1 deposit-room-option" data-property="{{ room.property_id }}"><input class="form-check-input deposit-room-checkbox" type="checkbox" value="{{ room.id }}" id="deposit-room-{{ room.id }}"><label class="form-check-label" for="deposit-room-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="small text-muted">No rooms available</span>{% endfor %}
+              {% for room in rooms %}<div class="form-check mb-1 deposit-room-option" data-property="{{ room.property_id }}"><input class="form-check-input deposit-room-checkbox" type="checkbox" value="{{ room.id }}" id="deposit-room-{{ room.id }}"><label class="form-check-label" for="deposit-room-{{ room.id }}">{{ room.room_count }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="small text-muted">No rooms available</span>{% endfor %}
             </div>
           </div>
         </div>
@@ -111,7 +111,7 @@
             <td>{% if deposit.status == 'Closed' %}<span class="badge bg-label-danger">Closed</span>{% else %}<span class="badge bg-label-success">Open</span>{% endif %}</td>
             <td>{% if deposit.tenant.user %}{{ deposit.tenant.user.get_full_name|default:deposit.tenant.user.email }}{% else %}{{ deposit.tenant.custom_id }}{% endif %}</td>
             <td>{{ deposit.property.property_name }}</td>
-            <td>{{ deposit.room.room_code }}</td>
+            <td>{{ deposit.room.room_count }}</td>
             <td>{{ deposit.amount }}</td>
             <td>
               <div class="dropdown">

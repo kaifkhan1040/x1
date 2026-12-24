@@ -39,15 +39,15 @@ document.addEventListener('DOMContentLoaded', function (e) {
       <div class="income-summary-item">
         <span class="income-summary-icon bg-label-primary text-primary"><i class="icon-base ti tabler-receipt"></i></span>
         <div class="income-summary-copy">
-          <span class="income-summary-title">Income received</span>
-          <div class="income-summary-detail"><span>Total records</span><span id="payment-total-count">0</span></div>
+          <span class="income-summary-title">Total No of Records</span>
+          <div class="income-summary-detail"><span id="payment-total-count">0</span></div>
         </div>
       </div>
       <div class="income-summary-item">
         <span class="income-summary-icon bg-label-warning text-warning"><i class="icon-base ti tabler-currency-dollar"></i></span>
         <div class="income-summary-copy">
-          <span class="income-summary-title">Total received</span>
-          <div class="income-summary-detail"><span>Total amount</span><span id="payment-total-amount">${currencySymbol}0.00</span></div>
+          <span class="income-summary-title">Total Amount Received</span>
+          <div class="income-summary-detail"><span id="payment-total-amount">${currencySymbol}0.00</span></div>
         </div>
       </div>`;
     dt_basic = new DataTable(dt_basic_table, {

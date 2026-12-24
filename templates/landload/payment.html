@@ -134,7 +134,7 @@
                   </div>
                   <div class="dropdown">
                     <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select room</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-r-{{ room.id }}"><label class="form-check-label" for="room-filter-r-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
+                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-r-{{ room.id }}"><label class="form-check-label" for="room-filter-r-{{ room.id }}">{{ room.room_count }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
                   </div>
                 </div>
                 <div class="payment-filter-view d-none" data-filter-view="tenant">
@@ -144,7 +144,7 @@
                   </div>
                   <div class="dropdown">
                     <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select room</span></button>
-                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-t-{{ room.id }}"><label class="form-check-label" for="room-filter-t-{{ room.id }}">{{ room.room_code }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
+                    <div class="dropdown-menu p-2" data-filter-menu>{% for room in rooms %}<div class="form-check mb-1"><input class="form-check-input payment-room-filter" type="checkbox" value="{{ room.id }}" data-property="{{ room.property_id }}" id="room-filter-t-{{ room.id }}"><label class="form-check-label" for="room-filter-t-{{ room.id }}">{{ room.room_count }} · {{ room.property.property_name }}</label></div>{% empty %}<span class="text-muted small">No rooms available</span>{% endfor %}</div>
                   </div>
                   <div class="dropdown">
                     <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="payment-filter-label">Select tenant</span></button>
@@ -157,7 +157,7 @@
               <table class="datatables-basic table" data-currency-symbol="{{ symbol|escape }}">
                 <thead>
                   <tr>
-                        <th>Check box</th>
+                        <th></th>
                         <th>Sr.</th>
                         <th>Date</th>
                         <th>Time</th>

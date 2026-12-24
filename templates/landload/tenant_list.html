@@ -46,6 +46,10 @@
     }
     .tenant-filters .row > div { padding: 0; width: auto; }
     .tenant-filters .tenant-property-control { flex: 0 1 16rem; min-width: 14rem; }
+    .tenant-period-control { display: flex; flex: 0 0 auto; align-items: center; gap: .5rem; }
+    .tenant-period-control select { width: 6rem; }
+    .tenant-period-control select[aria-label="Filter tenants by year"] { width: 6.5rem; }
+    .tenant-period-control .btn { height: 2.5rem; }
     .tenant-filters .tenant-name-control { flex: 0 1 15rem; margin-left: auto; }
     .tenant-filters .form-label {
         margin-bottom: .35rem;
@@ -101,6 +105,8 @@
         .tenant-card .dt-layout-end .dt-buttons .btn { flex: 1 1 auto; justify-content: center; }
         .tenant-filters { flex-basis: 100%; }
         .tenant-filters .row { flex-wrap: wrap; gap: .5rem; }
+        .tenant-period-control { flex: 1 1 100%; }
+        .tenant-period-control select { flex: 1 1 0; }
         .tenant-filters .tenant-property-control { flex: 1 1 8rem; min-width: 0; }
         .tenant-filters .tenant-name-control { flex: 1 1 100%; margin-left: 0; }
     }
@@ -170,7 +176,7 @@
                             
                         </div>
                         <div class="card-datatable table-responsive pt-0">
-                            <table class="datatables-basic table" data-currency-symbol="{{ symbol|default:'' }}">
+                            <table class="datatables-basic table" data-currency-symbol="{{ symbol|default:'' }}" data-current-month="{{ current_month }}" data-current-year="{{ current_year }}" data-filter-years="{% for year in filter_years %}{{ year }}{% if not forloop.last %},{% endif %}{% endfor %}">
                     <thead>
                                   {% comment %} <tr>
                                     <td colspan="6" >All Tenants</td>  

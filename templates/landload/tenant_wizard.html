@@ -4,6 +4,7 @@
 {% block style %}
 <link rel="stylesheet" type="text/css" href="{% static 'app-assets/vendors/css/forms/wizard/bs-stepper.min.css' %}">
 <link rel="stylesheet" type="text/css" href="{% static 'app-assets/css/plugins/forms/form-wizard.min.css' %}">
+<link rel="stylesheet" href="{% static 'v2/assets/vendor/libs/sweetalert2/sweetalert2.css' %}">
 <style>
   .tenant-wizard .step-trigger { white-space: nowrap; text-align: left; }
   .tenant-wizard .bs-stepper-box { min-width: 2.5rem; text-align: center; }
@@ -13,6 +14,9 @@
   .tenant-wizard .step-trigger { white-space:nowrap; text-align:left; }
   .tenant-wizard .step-trigger:hover { background:var(--bs-tertiary-bg); }
   .tenant-wizard .step-trigger:disabled { cursor:not-allowed; opacity:.65; }
+  .tenant-remove-file-preview { object-fit: contain !important; border-radius: .5rem; }
+  .swal2-popup { background: var(--bs-body-bg) !important; color: var(--bs-body-color) !important; }
+  .swal2-title, .swal2-html-container { color: var(--bs-body-color) !important; }
 </style>
 {% endblock style %}
 
@@ -124,24 +128,12 @@
           <div><h5 class="mb-0">Tenant documents</h5><small class="text-body-secondary">Uploaded tenant documents and verification files.</small></div>
           {% if is_update %}<a class="btn btn-outline-primary" href="{% url 'landload:tenant_documents' tenant_id=tenant_obj.id %}">Manage Documents</a>{% endif %}
         </div>
-        <div class="card border shadow-none mb-3"><div class="card-body">
-          <h6 class="mb-3">Tenant files</h6>
-          <div class="tenant-document-links d-flex flex-wrap gap-2">
-            {% if tenant_obj.photo %}<a class="btn btn-outline-secondary" href="{{ tenant_obj.photo.url }}" target="_blank" rel="noopener"><i class="icon-base ti tabler-file me-1"></i>Photo</a>{% endif %}
-            {% if tenant_obj.self_photo %}<a class="btn btn-outline-secondary" href="{{ tenant_obj.self_photo.url }}" target="_blank" rel="noopener"><i class="icon-base ti tabler-file me-1"></i>Self photo</a>{% endif %}
-            {% if tenant_obj.id_proof %}<a class="btn btn-outline-secondary" href="{{ tenant_obj.id_proof.url }}" target="_blank" rel="noopener"><i class="icon-base ti tabler-file me-1"></i>ID proof</a>{% endif %}
-            {% if tenant_obj.visa_proof %}<a class="btn btn-outline-secondary" href="{{ tenant_obj.visa_proof.url }}" target="_blank" rel="noopener"><i class="icon-base ti tabler-file me-1"></i>Visa proof</a>{% endif %}
-            {% if tenant_obj.visa_letter %}<a class="btn btn-outline-secondary" href="{{ tenant_obj.visa_letter.url }}" target="_blank" rel="noopener"><i class="icon-base ti tabler-file me-1"></i>Visa letter</a>{% endif %}
-            {% if tenant_obj.bank_statement %}<a class="btn btn-outline-secondary" href="{{ tenant_obj.bank_statement.url }}" target="_blank" rel="noopener"><i class="icon-base ti tabler-file me-1"></i>Bank statement</a>{% endif %}
-            {% if tenant_obj.pay_slips %}<a class="btn btn-outline-secondary" href="{{ tenant_obj.pay_slips.url }}" target="_blank" rel="noopener"><i class="icon-base ti tabler-file me-1"></i>Pay slips</a>{% endif %}
-          </div>
-        </div></div>
-        <div class="card border shadow-none"><div class="card-body">
-          <h6 class="mb-3">Additional documents</h6>
+        <div class="card border shadow-none">
+          {% comment %} <h6 class="mb-3">Additional documents</h6> {% endcomment %}
           <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Name</th><th>Expiry date</th><th>Reminder date</th><th>File</th></tr></thead><tbody>
             {% for document in tenant_documents %}<tr><td>{{ document.name }}</td><td>{{ document.expiry_date|date:'d M Y'|default:'—' }}</td><td>{{ document.reminder_date|date:'d M Y'|default:'—' }}</td><td><a href="{{ document.file_url }}" target="_blank" rel="noopener">View file</a></td></tr>{% empty %}<tr><td colspan="4" class="text-body-secondary text-center">No additional documents recorded.</td></tr>{% endfor %}
           </tbody></table></div>
-        </div></div>
+        </div>
         <div class="d-flex justify-content-between mt-2"><button class="btn btn-outline-secondary" type="button" data-tenant-step="1"><i data-feather="arrow-left" class="me-1"></i>Previous</button>{% if is_view %}<a class="btn btn-primary" href="{% url 'landload:tenant_update' id=tenant_obj.id %}">Edit tenant</a>{% elif is_update %}<button class="btn btn-primary" type="submit" form="tenant-update-form"><i data-feather="check" class="me-1"></i>Update tenant</button>{% else %}<a class="btn btn-outline-secondary" href="{% url 'landload:tenant_view' id=tenant_obj.id %}">Close</a>{% endif %}</div>
       </div>
     {% endif %}
@@ -157,6 +149,7 @@
   </div></div>
 </div>
 {% if step == 2 %}
+<script src="{% static 'v2/assets/vendor/libs/sweetalert2/sweetalert2.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const form = document.querySelector('#tenant-documents form');
@@ -216,13 +209,44 @@ document.addEventListener('DOMContentLoaded', function () {
     const remove = event.target.closest('.remove-document-row');
     if (!remove) return;
     const row = remove.closest('[data-document-row]');
-    if (row.dataset.documentId) {
-      const input = document.createElement('input');
-      input.type = 'hidden'; input.name = 'delete_document_ids'; input.value = row.dataset.documentId;
-      form.appendChild(input);
-    }
-    row.remove();
-    renumberRows();
+    const documentName = row.querySelector('.document-name-input')?.value.trim() || 'this file';
+    const fileInput = row.querySelector('.document-file-input');
+    const selectedFile = fileInput?.files?.[0];
+    const previewButton = row.querySelector('.preview-document-file');
+    const savedFileName = previewButton?.dataset.savedFileName?.split(/[\\/]/).pop() || '';
+    const fileName = selectedFile?.name || savedFileName;
+    const isImage = selectedFile
+      ? selectedFile.type.startsWith('image/')
+      : /\.(png|jpe?g|gif|webp|bmp|svg|avif)(?:[?#]|$)/i.test(savedFileName);
+    const previewUrl = selectedFile && isImage
+      ? URL.createObjectURL(selectedFile)
+      : (isImage ? previewButton?.dataset.savedFileUrl || '' : '');
+
+    Swal.fire({
+      title: 'Remove this file?',
+      text: [documentName, fileName].filter(Boolean).join(' · '),
+      ...(previewUrl ? {
+        imageUrl: previewUrl,
+        imageAlt: fileName || documentName,
+        imageWidth: 320,
+        imageHeight: 220,
+        imageClass: 'tenant-remove-file-preview'
+      } : {}),
+      showCancelButton: true,
+      confirmButtonText: 'Remove file',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#e55353'
+    }).then(result => {
+      if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
+      if (!result.isConfirmed) return;
+      if (row.dataset.documentId) {
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'delete_document_ids'; input.value = row.dataset.documentId;
+        form.appendChild(input);
+      }
+      row.remove();
+      renumberRows();
+    });
   });
 });
 </script>

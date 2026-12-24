@@ -165,7 +165,7 @@
                                                 <div class="col-md-3"><label class="form-label" for="Room_id">Room</label>
                                                     <select name="room" id="Room_id" class="form-select" {% if more_fun %}disabled{% endif %} required>
                                                         <option value="">Select property first</option>
-                                                        {% if rooms %}{% for u in rooms %}<option value="{{ u.id }}" {% if u.id == selected_room_id %}selected{% endif %}>{{ u.room_code }}</option>{% endfor %}{% endif %}
+                                                        {% if rooms %}{% for u in rooms %}<option value="{{ u.id }}" {% if u.id == selected_room_id %}selected{% endif %}>{{ u.room_count }}</option>{% endfor %}{% endif %}
                                                     </select>
                                                     {% for error in form.room.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                                                 </div>
@@ -303,7 +303,7 @@
                 $.get('{% url "landload:get_room" %}', {category_id: propertyId}, function (response) {
                     let options = '<option value="">Select room</option>';
                     response.existing_rooms.forEach(function (room) {
-                        options += `<option value="${room.id}" ${String(room.id) === String(selectedRoom) ? 'selected' : ''}>${room.room_code}</option>`;
+                        options += `<option value="${room.id}" ${String(room.id) === String(selectedRoom) ? 'selected' : ''}>${room.room_count}</option>`;
                     });
                     roomSelect.html(options);
                     if (selectedRoom) loadTenants(propertyId, selectedRoom, savedTenant);
