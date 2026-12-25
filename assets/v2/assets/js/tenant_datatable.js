@@ -51,6 +51,12 @@ document.addEventListener('DOMContentLoaded', function (e) {
     const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
     let selectedMonth = Number(dt_basic_table.dataset.currentMonth);
     let selectedYear = Number(dt_basic_table.dataset.currentYear);
+    const getExportFilename = function () {
+      const startDate = new Date(selectedYear, selectedMonth - 1, 1);
+      const endDate = new Date(selectedYear, selectedMonth, 0);
+      const formatDate = date => new Intl.DateTimeFormat('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}).format(date);
+      return `Tenants Overview - ${formatDate(startDate)} to ${formatDate(endDate)}`;
+    };
     const renderCurrency = function (value, type) {
       const amount = Number(value);
       if (type !== 'display') return Number.isFinite(amount) ? amount : 0;
@@ -197,6 +203,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                   buttons: [
                     {
                       extend: 'print',
+                      title: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-printer me-1"></i>Print</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
@@ -218,6 +225,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                     },
                     {
                       extend: 'csv',
+                      filename: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-text me-1"></i>Csv</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
@@ -255,6 +263,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
                     },
                     {
                       extend: 'excel',
+                      filename: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-spreadsheet me-1"></i>Excel</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
@@ -292,6 +301,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
                     },
                     {
                       extend: 'pdfHtml5',
+                      filename: getExportFilename,
+                      title: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-description me-1"></i>Pdf</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
@@ -476,6 +487,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
     });
     tenantNameSearch.addEventListener('input', () => dt_basic.draw());
     refreshPropertyLabel();
+    if (propertyInputs.some(input => input.checked)) dt_basic.draw();
 
     // Add New record
     // ? Remove/Update this code as per your requirements

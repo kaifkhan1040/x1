@@ -61,9 +61,26 @@ document.addEventListener('DOMContentLoaded', function (e) {
 
     let selectedMonth = Number(dt_basic_table.dataset.currentMonth);
     let selectedYear = Number(dt_basic_table.dataset.currentYear);
+    const getExportDateRange = function () {
+      const startDate = new Date(selectedYear, selectedMonth - 1, 1);
+      const endDate = new Date(selectedYear, selectedMonth, 0);
+      const formatDate = date => new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      }).format(date);
+      return `${formatDate(startDate)} to ${formatDate(endDate)}`;
+    };
+    const getExportFilename = () => `Listings Overview - ${getExportDateRange()}`;
     const filterHost = document.createElement('div');
     filterHost.className = 'listing-filter-host';
     dt_basic = new DataTable(dt_basic_table, {
+      drawCallback: function () {
+        if (!window.bootstrap?.Tooltip) return;
+        this.api().rows({ page: 'current' }).nodes().toArray().forEach(row => {
+          row.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(element => {
+            window.bootstrap.Tooltip.getOrCreateInstance(element);
+          });
+        });
+      },
       pageLength: 20,
       lengthChange: false,
       ajax: {
@@ -82,10 +99,14 @@ document.addEventListener('DOMContentLoaded', function (e) {
           {
             data: 'name',
             render: function (data, type) {
-              if (type !== 'display' || data === null || data === undefined) return data;
+              if (data === null || data === undefined) return data;
               const name = String(data);
+              if (type !== 'display') return name;
               const characters = Array.from(name);
-              return characters.length > 20 ? `${characters.slice(0, 20).join('')}…` : name;
+              if (characters.length <= 20) return name;
+              const label = `${characters.slice(0, 20).join('')}..`;
+              const safeName = name.replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              return `<span data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="${safeName}">${label}</span>`;
             }
           },
           { data: 'earning', render: renderCurrency },
@@ -245,10 +266,13 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       extend: 'print',
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-printer me-1"></i>Print</span>`,
                       className: 'dropdown-item',
+                      title: getExportFilename,
                       exportOptions: {
                         columns: [1, 3, 4, 5, 6, 7, 9],
+                        orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
+                              if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                               const amount = formatExportAmount(inner, rowdex);
                               if (amount !== null) return amount;
                             // DataTables may pass a DOM node instead of an HTML string.
@@ -303,11 +327,14 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       extend: 'csv',
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-text me-1"></i>Csv</span>`,
                       className: 'dropdown-item',
+                      filename: getExportFilename,
                       bom: true,
                       exportOptions: {
                         columns: [1, 3, 4, 5, 6, 7, 9],
+                        orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                             const amount = formatExportAmount(inner, rowdex);
                             if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
@@ -344,10 +371,14 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       extend: 'pdf',
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-description me-1"></i>Pdf</span>`,
                       className: 'dropdown-item',
+                      filename: getExportFilename,
+                      title: getExportFilename,
                       exportOptions: {
                         columns: [1, 3, 4, 5, 6, 7, 9],
+                        orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                             const amount = formatExportAmount(inner, rowdex);
                             if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
@@ -385,8 +416,10 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       className: 'dropdown-item',
                       exportOptions: {
                         columns: [1, 3, 4, 5, 6, 7, 9],
+                        orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                             const amount = formatExportAmount(inner, rowdex);
                             if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
@@ -492,6 +525,17 @@ document.addEventListener('DOMContentLoaded', function (e) {
 
     // Add the period controls on the left side of the table header.
     const tableContainer = dt_basic.table().container();
+    const toolbarEnd = tableContainer.querySelector('.dt-layout-end');
+    const exportButtons = toolbarEnd?.querySelector('.dt-buttons');
+    if (toolbarEnd && exportButtons) {
+      const propertyViewButton = document.createElement('button');
+      propertyViewButton.type = 'button';
+      propertyViewButton.className = 'btn btn-sm btn-outline-primary property-view-toolbar-btn me-2';
+      propertyViewButton.textContent = 'Set View';
+      propertyViewButton.setAttribute('data-bs-toggle', 'modal');
+      propertyViewButton.setAttribute('data-bs-target', '#propertyOrderModal');
+      toolbarEnd.insertBefore(propertyViewButton, exportButtons);
+    }
     const filterCell = tableContainer.querySelector('.listing-filter-host');
     const filterRow = filterCell?.closest('.dt-layout-row');
     const searchElement = tableContainer.querySelector('.dt-search');

@@ -123,6 +123,7 @@ class PropertyImage(models.Model):
 class PropertyDocument(models.Model):
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name='documents')
     name = models.CharField(max_length=255)
+    upload_date = models.DateField(default=timezone.localdate)
     expiry_date = models.DateField(null=True, blank=True)
     reminder_date = models.DateField(null=True, blank=True)
     upload_file = models.FileField(upload_to='property_documents/')
@@ -136,7 +137,7 @@ class Rooms(models.Model):
     type_of_room = models.CharField(max_length=20,choices=[('Single','Single'),('Double','Double'),('Triple','Triple'),('Studio','Studio')])
     ensuite = models.CharField(max_length=20,choices=[('Yes','Yes'),('No','No')])
     total_capacity = models.CharField(max_length=20,choices=[('1','1'),('2','2'),('3','3'),('4','4'),('5','5')])
-    rent =models.CharField(max_length=20,choices=(('Per night','Per night'),('Weekly','Weekly'),('Monthly','Monthly')))
+    rent =models.CharField(max_length=20,choices=(('Per night','Per night'),('Weekly','Weekly'),('Monthly','Monthly'),('Bi Weekly','Bi Weekly')))
     room_code = models.CharField(max_length=10, unique=True, blank=True)
     rent_ammount = models.FloatField(default=0.0)
     room_count = models.CharField(max_length=3)
@@ -305,6 +306,7 @@ class Tenant(models.Model):
 class TenantDocument(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name='documents')
     name = models.CharField(max_length=255)
+    upload_date = models.DateField(default=timezone.localdate)
     expiry_date = models.DateField(null=True, blank=True)
     reminder_date = models.DateField(null=True, blank=True)
     upload_file = models.FileField(upload_to='tenant/documents/')

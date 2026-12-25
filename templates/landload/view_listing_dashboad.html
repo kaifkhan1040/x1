@@ -146,7 +146,7 @@
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{% url 'landload:listing_view' id=property_obj.custom_id %}">Details</a></li>
-                <li><a class="dropdown-item" href="javascript:void(0);">Tenants</a></li>
+                <li><a class="dropdown-item" href="{% url 'landload:tenant' %}?property_id={{ property_obj.id }}">Tenants</a></li>
                 <li><span class="dropdown-item disabled" aria-disabled="true">Tickets</span></li>
                 <li><span class="dropdown-item disabled" aria-disabled="true">Tasks</span></li>
                 <li><span class="dropdown-item disabled" aria-disabled="true">Logs</span></li>

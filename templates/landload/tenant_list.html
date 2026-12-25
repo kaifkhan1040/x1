@@ -158,7 +158,7 @@
                                             </div>
                                             {% for property in properties %}
                                             <div class="form-check mb-50">
-                                                <input class="form-check-input property-filter-checkbox" type="checkbox" value="{{ property.id }}" id="tenant-property-{{ property.id }}">
+                                                <input class="form-check-input property-filter-checkbox" type="checkbox" value="{{ property.id }}" id="tenant-property-{{ property.id }}" {% if selected_property_id == property.id|stringformat:'s' %}checked{% endif %}>
                                                 <label class="form-check-label text-wrap" for="tenant-property-{{ property.id }}">{{ property.property_name }}</label>
                                             </div>
                                             {% empty %}

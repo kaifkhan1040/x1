@@ -68,7 +68,8 @@
           <div class="dropdown deposit-property-filter">
             <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" id="depositPropertyToggle" data-bs-toggle="dropdown" aria-expanded="false"><span id="depositPropertyLabel">All properties</span></button>
             <div class="dropdown-menu w-100 p-1 deposit-property-menu" aria-labelledby="depositPropertyToggle">
-              <div class="d-flex justify-content-between align-items-center mb-1"><span class="small fw-bold">Select properties</span><button class="btn btn-sm btn-link p-0" type="button" id="clearDepositPropertyFilter">Clear</button></div>
+              <div class="d-flex justify-content-between align-items-center mb-1"><span class="small fw-bold">Select properties</span>
+                <button class="btn btn-sm btn-link p-0" type="button" id="clearDepositPropertyFilter">Clear</button></div>
               {% for property in properties %}
               <div class="form-check mb-50"><input class="form-check-input deposit-property-checkbox" type="checkbox" value="{{ property.id }}" id="deposit-property-{{ property.id }}"><label class="form-check-label text-wrap" for="deposit-property-{{ property.id }}">{{ property.property_name }}</label></div>
               {% empty %}<div class="small text-muted">No active properties</div>{% endfor %}
@@ -94,12 +95,12 @@
           </div>
         </div>
         <div class="deposit-clear-filter">
-          <button class="btn btn-outline-secondary w-100" type="button" id="clearDepositFilters">Clear</button>
+          <button class="btn btn-outline-secondary w-60" type="button" id="clearDepositFilters">Clear</button>
         </div>
       </div>
     </div>
     <div class="card-datatable table-responsive pt-0">
-      <table class="datatables-basic table">
+      <table class="datatables-basic table" data-currency-symbol="{{ symbol|escape }}">
         <thead><tr><th></th><th><div class="form-check"><input class="form-check-input" type="checkbox" id="depositSelectAll" aria-label="Select all deposits"></div></th><th>Sr.</th><th>Deposit Date</th><th>Status</th><th>Tenant Name</th><th>Property</th><th>Room</th><th>Amount</th><th>Actions</th></tr></thead>
         <tbody>
           {% for deposit in deposits %}
@@ -112,7 +113,7 @@
             <td>{% if deposit.tenant.user %}{{ deposit.tenant.user.get_full_name|default:deposit.tenant.user.email }}{% else %}{{ deposit.tenant.custom_id }}{% endif %}</td>
             <td>{{ deposit.property.property_name }}</td>
             <td>{{ deposit.room.room_count }}</td>
-            <td>{{ deposit.amount }}</td>
+            <td>{{ symbol }}{{ deposit.amount }}</td>
             <td>
               <div class="dropdown">
                 <button class="btn btn-sm btn-icon dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Deposit actions"><i class="icon-base ti tabler-dots-vertical"></i></button>

@@ -68,7 +68,7 @@
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{% url 'landload:listing_dashboard' id=property_obj.custom_id %}">Overview</a></li>
-                <li><a class="dropdown-item" href="javascript:void(0);">Tenants</a></li>
+                <li><a class="dropdown-item" href="{% url 'landload:tenant' %}?property_id={{ property_obj.id }}">Tenants</a></li>
                 <li><span class="dropdown-item disabled" aria-disabled="true">Tickets</span></li>
                 <li><span class="dropdown-item disabled" aria-disabled="true">Tasks</span></li>
                 <li><span class="dropdown-item disabled" aria-disabled="true">Logs</span></li>
@@ -446,6 +446,7 @@
                 <tr>
                   <th scope="col">Sr.</th>
                   <th scope="col">Name</th>
+                  <th scope="col">Upload Date</th>
                   <th scope="col">Expiry Date</th>
                   <th scope="col">Reminder Date</th>
                   <th scope="col">Upload File</th>
@@ -457,6 +458,7 @@
                 <tr data-document-row data-document-id="{{ document.id }}">
                   <td><span class="document-row-number">{{ forloop.counter }}</span><input type="hidden" name="document_id" value="{{ document.id }}"><input type="hidden" name="document_key" value="{{ document.id }}"></td>
                   <td><input class="form-control" type="text" name="document_name_{{ document.id }}" value="{{ document.name }}" required {% if more_fun %}disabled{% endif %}></td>
+                  <td><input class="form-control" type="date" name="document_upload_date_{{ document.id }}" value="{{ document.upload_date|date:'Y-m-d' }}" required {% if more_fun %}disabled{% endif %}></td>
                   <td><input class="form-control" type="date" name="document_expiry_{{ document.id }}" value="{{ document.expiry_date|date:'Y-m-d' }}" {% if more_fun %}disabled{% endif %}></td>
                   <td><input class="form-control" type="date" name="document_reminder_{{ document.id }}" value="{{ document.reminder_date|date:'Y-m-d' }}" {% if more_fun %}disabled{% endif %}></td>
                   <td>
@@ -541,11 +543,14 @@
 
     function addDocumentRow() {
       const key = `new-${nextDocumentKey++}`;
+      const today = new Date();
+      const defaultUploadDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
       const row = document.createElement('tr');
       row.dataset.documentRow = '';
       row.innerHTML = `
         <td><span class="document-row-number"></span><input type="hidden" name="document_id" value=""><input type="hidden" name="document_key" value="${key}"></td>
         <td><input class="form-control" type="text" name="document_name_${key}" required placeholder="Document name"></td>
+        <td><input class="form-control" type="date" name="document_upload_date_${key}" value="${defaultUploadDate}" required></td>
         <td><input class="form-control" type="date" name="document_expiry_${key}"></td>
         <td><input class="form-control" type="date" name="document_reminder_${key}"></td>
         <td><input class="form-control form-control-sm document-file-input" type="file" name="document_file_${key}" required></td>
@@ -937,12 +942,12 @@ function generateRoomFields(rooms, symbol = '') {
     header.className = 'row mb-2 fw-bold align-items-center';
 
     const headings = [
-        { text: 'Room', width: 2 },
+        { text: 'Room No.', width: 2 },
         { text: 'Room Type', width: 2 },
         { text: 'Ensuite', width: 2 },
         { text: 'Max Capacity', width: 2 },
-        { text: 'Rent', width: 2 },
-        { text: `Rent Amount ${symbol}`, width: 2 }
+        { text: 'Rent Cycle', width: 2 },
+        { text: 'Rent Amount', width: 2 }
     ];
 
     headings.forEach(item => {
@@ -1056,7 +1061,7 @@ function generateRoomFields(rooms, symbol = '') {
             'rent',
             'select',
             room.rent || 'Monthly',
-            ['Per night', 'Weekly', 'Monthly']
+            ['Per night', 'Weekly', 'Monthly','Bi Weekly']
         );
 
         // Rent amount
@@ -1136,7 +1141,7 @@ function submitForm(step) {
             // Step 1 creates the room rows. Keep them intact after saving step 2
             // so returning from step 3 shows the user's entries.
             if (String(step) === '1' && Array.isArray(data.rooms)) {
-              generateRoomFields(data.rooms, '₹');
+              generateRoomFields(data.rooms, '{{ symbol|escapejs }}');
               listingStepper?.next();
             } else if (String(step) === '2') {
               listingStepper?.next();

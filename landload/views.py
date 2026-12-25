@@ -738,8 +738,7 @@ def listing_property_order(request):
 def submit_step(request, step):
     if request.method == 'POST':
         post_data = request.POST.copy()
-        print('@'*1000,post_data)
-        post_data['landload']=request.user
+        post_data['landload']=str(request.user.pk)
         post_data['is_active']=True
         post_data['status']=True
         post_data_finance={}
@@ -756,6 +755,10 @@ def submit_step(request, step):
                         'success': False,
                         'errors': {'formid1': ['The property could not be found. Refresh and try again.']},
                     }, status=404)
+                # The edit wizard does not render custom_id as an input. Keep
+                # the stable public ID so saving the form cannot generate a new one.
+                post_data['custom_id'] = prodata.custom_id
+                post_data['landload'] = str(prodata.landload_id or request.user.pk)
                 # Existing listing rental type controls are disabled in the UI,
                 # so browsers omit them from POST. Preserve the stored value.
                 if not post_data.get('rental_type'):
@@ -939,6 +942,7 @@ def save_listing_documents(request, property_obj):
             document = PropertyDocument(property=property_obj)
 
         document.name = name
+        document.upload_date = parse_date(request.POST.get(f'document_upload_date_{key}') or '') or document.upload_date or localdate()
         document.expiry_date = parse_date(request.POST.get(f'document_expiry_{key}') or '')
         document.reminder_date = parse_date(request.POST.get(f'document_reminder_{key}') or '')
         if uploaded_file:
@@ -1261,12 +1265,16 @@ def tenant(request):
             Q(property__short_name__icontains=query) 
         )
     properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
+    selected_property_id = (request.GET.get('property_id') or '').strip()
+    if not selected_property_id.isdigit() or not properties.filter(id=int(selected_property_id)).exists():
+        selected_property_id = ''
     landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
     currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
     today = localdate()
     return render(request,'landload/tenant_list.html',{
         'tenant': tenant,
         'properties': properties,
+        'selected_property_id': str(selected_property_id),
         'symbol': currency_symbol,
         'search_field': True,
         'is_tenant': True,
@@ -1526,6 +1534,7 @@ def save_tenant_documents(request, tenant_obj):
             document.legacy_field = legacy_names.get(name.casefold(), '')
 
         document.name = name
+        document.upload_date = parse_date(request.POST.get(f'document_upload_date_{key}') or '') or document.upload_date or localdate()
         document.expiry_date = parse_date(request.POST.get(f'document_expiry_{key}') or '')
         document.reminder_date = parse_date(request.POST.get(f'document_reminder_{key}') or '')
         if uploaded_file:
@@ -2312,9 +2321,11 @@ def deposit(request):
     tenants = Tenant.objects.filter(
         landload=request.user, deposit_records__is_active=True
     ).select_related('user').distinct().order_by('user__first_name', 'user__last_name')
+    landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
+    currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
     return render(request, 'landload/deposit.html', {
         'deposits': deposits, 'properties': properties, 'rooms': rooms,
-        'deposit_tenants': tenants, 'is_deposit': True,
+        'deposit_tenants': tenants, 'is_deposit': True, 'symbol': currency_symbol,
     })
 
 
@@ -2461,9 +2472,11 @@ def discount(request):
     tenants = Tenant.objects.filter(
         landload=request.user, discount_records__is_active=True
     ).select_related('user').distinct().order_by('user__first_name', 'user__last_name')
+    landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
+    currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
     return render(request, 'landload/discount.html', {
         'discounts': discounts, 'properties': properties, 'rooms': rooms,
-        'discount_tenants': tenants, 'is_discount': True,
+        'discount_tenants': tenants, 'is_discount': True, 'symbol': currency_symbol,
     })
 
 

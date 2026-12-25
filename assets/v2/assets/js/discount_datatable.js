@@ -1,6 +1,11 @@
 'use strict';
 
 document.addEventListener('DOMContentLoaded', function () {
+  const bundledPdfVfs = window.pdfFonts?.pdfMake?.vfs || window.pdfFonts?.vfs || window.pdfFonts;
+  if (window.pdfMake && bundledPdfVfs && !window.pdfMake.vfs?.['Roboto-Regular.ttf']) {
+    window.pdfMake.vfs = bundledPdfVfs;
+  }
+
   const table = document.querySelector('.datatables-basic');
   if (!table || typeof DataTable === 'undefined') return;
 
@@ -10,6 +15,17 @@ document.addEventListener('DOMContentLoaded', function () {
   const propertyLabel = document.getElementById('discountPropertyLabel');
   const roomLabel = document.getElementById('discountRoomLabel');
   const tenantLabel = document.getElementById('discountTenantLabel');
+  const getExportFilename = function () {
+    const start = document.getElementById('discountStartDate')?.value || '';
+    const end = document.getElementById('discountEndDate')?.value || '';
+    const formatDate = value => {
+      if (!value) return '';
+      const [year, month, day] = value.split('-').map(Number);
+      return new Intl.DateTimeFormat('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}).format(new Date(year, month - 1, day));
+    };
+    const range = start && end ? `${formatDate(start)} to ${formatDate(end)}` : start ? `From ${formatDate(start)}` : end ? `Through ${formatDate(end)}` : 'All Dates';
+    return `Discounts Overview - ${range}`;
+  };
   const selected = inputs => inputs.filter(input => input.checked).map(input => String(input.value));
 
   const dataTable = new DataTable(table, {
@@ -17,6 +33,7 @@ document.addEventListener('DOMContentLoaded', function () {
     columnDefs: [
       {targets:0, className:'control', orderable:false, searchable:false, responsivePriority:1},
       {targets:1, orderable:false, searchable:false, responsivePriority:2},
+      {targets:2, visible:false}, // Keep Sr. available to export only.
       {targets:10, orderable:false, searchable:false, responsivePriority:3}
     ],
     select: {style:'multi', selector:'td:nth-child(2)'},
@@ -30,10 +47,10 @@ document.addEventListener('DOMContentLoaded', function () {
           extend:'collection', className:'btn btn-label-primary dropdown-toggle',
           text:'<span class="d-flex align-items-center gap-2"><i class="icon-base ti tabler-upload icon-xs me-sm-1"></i><span class="d-none d-sm-inline-block">Export</span></span>',
           buttons:[
-            {extend:'print',className:'dropdown-item',text:'Print',exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
-            {extend:'csv',className:'dropdown-item',text:'CSV',exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
-            {extend:'excel',className:'dropdown-item',text:'Excel',exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
-            {extend:'pdf',className:'dropdown-item',text:'PDF',exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
+            {extend:'print',className:'dropdown-item',text:'Print',title:getExportFilename,exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
+            {extend:'csv',className:'dropdown-item',text:'CSV',filename:getExportFilename,exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
+            {extend:'excel',className:'dropdown-item',text:'Excel',filename:getExportFilename,exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
+            {extend:'pdfHtml5',className:'dropdown-item',text:'PDF',filename:getExportFilename,title:getExportFilename,exportOptions:{columns:[2,3,4,5,6,7,8,9]}},
             {extend:'copy',className:'dropdown-item',text:'Copy',exportOptions:{columns:[2,3,4,5,6,7,8,9]}}
           ]
         },

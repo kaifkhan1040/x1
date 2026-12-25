@@ -35,7 +35,8 @@ env/
 !landload/migrations/0004_propertydocument.py
 !landload/migrations/0005_tenantdocument.py
 !landload/migrations/0006_tenant_discount_tenant_rent_due_day.py
-
+**/migrations/**
+!landload/migrations/0020_tenantdocument_upload_date.py
 # Pytest
 .pytest_cache/
 

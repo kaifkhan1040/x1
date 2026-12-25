@@ -6,6 +6,11 @@
 
 let fv, offCanvasEl;
 document.addEventListener('DOMContentLoaded', function (e) {
+  const bundledPdfVfs = window.pdfFonts?.pdfMake?.vfs || window.pdfFonts?.vfs || window.pdfFonts;
+  if (window.pdfMake && bundledPdfVfs && !window.pdfMake.vfs?.['Roboto-Regular.ttf']) {
+    window.pdfMake.vfs = bundledPdfVfs;
+  }
+
   (function () {
    
 
@@ -33,6 +38,17 @@ document.addEventListener('DOMContentLoaded', function (e) {
 
   if (dt_basic_table) {
     const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
+    const getExportFilename = function () {
+      const start = document.querySelector('#payment-start-date')?.value || '';
+      const end = document.querySelector('#payment-end-date')?.value || '';
+      const formatDate = value => {
+        if (!value) return '';
+        const [year, month, day] = value.split('-').map(Number);
+        return new Intl.DateTimeFormat('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}).format(new Date(year, month - 1, day));
+      };
+      const range = start && end ? `${formatDate(start)} to ${formatDate(end)}` : start ? `From ${formatDate(start)}` : end ? `Through ${formatDate(end)}` : 'All Dates';
+      return `Income Overview - ${range}`;
+    };
     let tableTitle = document.createElement('div');
     tableTitle.className = 'income-summary-bar';
     tableTitle.innerHTML = `
@@ -67,7 +83,18 @@ document.addEventListener('DOMContentLoaded', function (e) {
       columns: [
         { data: null, defaultContent: '', orderable: false }, // checkbox
         { data: 'sr' },
-        { data: 'date' },
+        {
+          data: 'date',
+          render: function (value, type) {
+            if (!value) return '';
+            const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!match) return value;
+            const [, year, month, day] = match;
+            return type === 'sort' || type === 'type'
+              ? `${year}-${month}-${day}`
+              : new Intl.DateTimeFormat('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}).format(new Date(Number(year), Number(month) - 1, Number(day)));
+          }
+        },
         { data: 'time' },
         { data: 'tenant_name' },
         { data: 'room' },
@@ -77,6 +104,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
         { data: null }
       ],
       columnDefs: [
+        { targets: 1, visible: false }, // Keep Sr. available to export only.
         {
           // For Checkboxes
           targets: 0,
@@ -171,12 +199,15 @@ document.addEventListener('DOMContentLoaded', function (e) {
                   buttons: [
                     {
                       extend: 'print',
+                      title: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-printer me-1"></i>Print</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
                         columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (inner && typeof inner === 'object') inner = inner.textContent || inner.innerText || '';
+                            inner = String(inner ?? '');
                             if (inner.length <= 0) return inner;
 
                             // Check if inner is HTML content
@@ -223,12 +254,15 @@ document.addEventListener('DOMContentLoaded', function (e) {
                     },
                     {
                       extend: 'csv',
+                      filename: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-text me-1"></i>Csv</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
                         columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (inner && typeof inner === 'object') inner = inner.textContent || inner.innerText || '';
+                            inner = String(inner ?? '');
                             if (inner.length <= 0) return inner;
 
                             // Parse HTML content
@@ -260,12 +294,15 @@ document.addEventListener('DOMContentLoaded', function (e) {
                     },
                     {
                       extend: 'excel',
+                      filename: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-spreadsheet me-1"></i>Excel</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
                         columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (inner && typeof inner === 'object') inner = inner.textContent || inner.innerText || '';
+                            inner = String(inner ?? '');
                             if (inner.length <= 0) return inner;
 
                             // Parse HTML content
@@ -297,12 +334,16 @@ document.addEventListener('DOMContentLoaded', function (e) {
                     },
                     {
                       extend: 'pdf',
+                      filename: getExportFilename,
+                      title: getExportFilename,
                       text: `<span class="d-flex align-items-center"><i class="icon-base ti tabler-file-description me-1"></i>Pdf</span>`,
                       className: 'dropdown-item',
                       exportOptions: {
                         columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (inner && typeof inner === 'object') inner = inner.textContent || inner.innerText || '';
+                            inner = String(inner ?? '');
                             if (inner.length <= 0) return inner;
 
                             // Parse HTML content
@@ -340,6 +381,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
                         columns: [1, 2, 3, 4, 5, 6, 7, 8],
                         format: {
                           body: function (inner, coldex, rowdex) {
+                            if (inner && typeof inner === 'object') inner = inner.textContent || inner.innerText || '';
+                            inner = String(inner ?? '');
                             if (inner.length <= 0) return inner;
 
                             // Parse HTML content

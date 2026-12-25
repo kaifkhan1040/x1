@@ -1027,7 +1027,7 @@
                           </div>
                           <div class="flex-grow-1">
                             <h6 class="mb-0">{{user.first_name}}&nbsp; {{user.last_name}}</h6>
-                            <small class="text-body-secondary">{{user.role}}</small>
+                            {% comment %} <small class="text-body-secondary">{{user.role}}</small> {% endcomment %}
                           </div>
                         </div>
                       </a>
@@ -1038,7 +1038,7 @@
                     <li>
                       <a class="dropdown-item" href="{% url 'landload:user_profile' %}">
                         <i class="icon-base ti tabler-user me-3 icon-md"></i
-                        ><span class="align-middle">My Profile</span>
+                        ><span class="align-middle">Profile</span>
                       </a>
                     </li>
                     {% comment %} <li>
