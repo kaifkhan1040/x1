@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
       return Number.isFinite(amount) ? `${currencySymbol}${amount.toFixed(2)}` : data;
     };
     const formatExportAmount = function (value, columnIndex) {
-      if (![4, 5, 6, 8].includes(columnIndex)) return null;
+      if (![5, 6, 7, 9].includes(columnIndex)) return null;
       let text = value && typeof value === 'object'
         ? (value.textContent || value.innerText || '')
         : String(value ?? '');
@@ -96,6 +96,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
           // { data: null, defaultContent: '', orderable: false }, // 2 checkbox
           { data: 'sr', visible: false }, // Keep Sr available for exports, hide it in the table.
           { data: 'id' },
+          { data: 'postcode' },
           {
             data: 'name',
             render: function (data, type) {
@@ -118,12 +119,14 @@ document.addEventListener('DOMContentLoaded', function (e) {
           // { data: null }
       ],
       columnDefs: [
+        { targets: [0, 1, 5, 6, 7, 8, 9, 10], searchable: false },
+        { targets: [2, 3, 4], searchable: true },
         {
-          targets: [1, 2, 4, 5, 6, 7, 8],
+          targets: [1, 2, 3, 5, 6, 7, 8, 9],
           className: 'text-center'
         },
         {
-          targets: 3,
+          targets: 4,
           className: 'text-start'
         },
         {
@@ -268,11 +271,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       className: 'dropdown-item',
                       title: getExportFilename,
                       exportOptions: {
-                        columns: [1, 3, 4, 5, 6, 7, 9],
+        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
                         orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
-                              if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
+                              if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                               const amount = formatExportAmount(inner, rowdex);
                               if (amount !== null) return amount;
                             // DataTables may pass a DOM node instead of an HTML string.
@@ -330,11 +333,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       filename: getExportFilename,
                       bom: true,
                       exportOptions: {
-                        columns: [1, 3, 4, 5, 6, 7, 9],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
                         orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
-                            if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
+                            if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                             const amount = formatExportAmount(inner, rowdex);
                             if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
@@ -374,11 +377,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       filename: getExportFilename,
                       title: getExportFilename,
                       exportOptions: {
-                        columns: [1, 3, 4, 5, 6, 7, 9],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
                         orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
-                            if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
+                            if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                             const amount = formatExportAmount(inner, rowdex);
                             if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
@@ -415,11 +418,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<i class="icon-base ti tabler-copy me-1"></i>Copy`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [1, 3, 4, 5, 6, 7, 9],
+                        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
                         orthogonal: 'export',
                         format: {
                           body: function (inner, coldex, rowdex) {
-                            if (coldex === 3) return dt_basic.cell(rowdex, coldex).data() ?? inner;
+                            if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
                             const amount = formatExportAmount(inner, rowdex);
                             if (amount !== null) return amount;
                             if (inner.length <= 0) return inner;
@@ -466,7 +469,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
         },
         topEnd: {
           search: {
-            placeholder: 'Search'
+            placeholder: 'Search by ID, Post code, or Property name'
           }
         },
         bottomStart: {

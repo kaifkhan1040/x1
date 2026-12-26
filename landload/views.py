@@ -1316,6 +1316,7 @@ def listing_list(request):
             'responsive_id':"",
             'sr':i,
             'id':obj.custom_id,
+            'postcode':obj.postcode,
             'name':obj.property_name,
             'earning':round(earning, 2),
             'expenses':round(expenses, 2),
@@ -1374,7 +1375,7 @@ def payment_list(request):
             'date': obj.paid_date.isoformat(),
             'time': obj.paid_time.strftime('%H:%M:%S') if obj.paid_time else '',
             'tenant_name': obj.tenant_name,
-            'room': obj.room.room_count,
+            'room': obj.room.room_count if obj.room else '',
             'property': obj.property.property_name,
             'amount': obj.amount,
             'for': for_label,
@@ -1688,11 +1689,40 @@ def tenant_view(request,id):
 @login_required(login_url='/')
 def tenant_dashboard(request,id):
     property = Property.objects.filter(landload=request.user,is_active=True)
-    tenant_obj = get_object_or_404(Tenant, pk=id)
+    tenant_obj = get_object_or_404(Tenant.objects.select_related('user', 'property', 'room'), pk=id, landload=request.user)
     form = TenantReadOnlyForm(instance=tenant_obj)
+    tenant_name = (f'{tenant_obj.user.first_name} {tenant_obj.user.last_name}'.strip() or tenant_obj.user.email) if tenant_obj.user else ''
+    tenant_payments = Payment.objects.filter(landload=request.user, property=tenant_obj.property, tenant_name__iexact=tenant_name, is_active=True)
+    total_paid = float(tenant_payments.aggregate(total=Sum('amount'))['total'] or 0)
+    tenant_payment_rows = tenant_payments.order_by('-paid_date', '-paid_time', '-id')
+    due_summary = tenant_due_summary(tenant_obj, localdate())
+    pending_dues = float(due_summary['balance'])
+    total_dues = total_paid + pending_dues
+    late_payment_count = due_summary['cycles_due']
+    today = localdate()
+    tenant_rows = []
+    for payment in tenant_payments:
+        tenant_rows.append({'due_date': payment.period_start or payment.paid_date, 'rent_due': payment.m_for or 'Rent', 'amount': payment.amount, 'status': 'Paid', 'date': payment.paid_date, 'to': payment.tenant_name, 'mode': payment.method, 'payment_id': payment.custom_id, 'payment_pk': payment.pk})
+    for cycle_date in due_summary['due_cycle_starts']:
+        cycle = parse_date(cycle_date)
+        if cycle:
+            tenant_rows.append({'due_date': cycle, 'rent_due': 'Rent', 'amount': max(float(tenant_obj.rent) - float(tenant_obj.discount or 0), 0), 'status': 'Overdue' if cycle < today else 'Due', 'date': cycle, 'to': tenant_name, 'mode': '—', 'payment_id': None})
+    cadence_days = {'Weekly': 7, 'Bi-Weekly': 14, 'Monthly': 30, 'Daily': 1}.get(tenant_obj.rent_due_day, 30)
+    if tenant_obj.move_in_date and tenant_obj.rent and tenant_obj.rent_due_day:
+        next_due = tenant_rent_cycle_start(tenant_obj, today, tenant_obj.rent_due_day) + datetime.timedelta(days=cadence_days)
+        if next_due > today:
+            tenant_rows.append({'due_date': next_due, 'rent_due': 'Rent', 'amount': max(float(tenant_obj.rent) - float(tenant_obj.discount or 0), 0), 'status': 'Upcoming', 'date': next_due, 'to': tenant_name, 'mode': '—', 'payment_id': None})
+    for writeoff in DuesWriteOff.objects.filter(tenant=tenant_obj, landload=request.user, is_active=True):
+        tenant_rows.append({'due_date': writeoff.date, 'rent_due': writeoff.reason or 'Dues write-off', 'amount': writeoff.amount, 'status': 'Loss', 'date': writeoff.date, 'to': tenant_name, 'mode': '—', 'payment_id': None})
+    tenant_rows.sort(key=lambda row: (row['due_date'], row['status'] != 'Upcoming'))
+    profile = LandlordProfile.objects.filter(landlord=request.user).first()
+    currency_symbol = get_symbol(profile.currency) if profile and profile.currency else ''
     return render(request,'landload/view_tenant_dashboad.html',{'form':form,'tenant_id':id,'tenant_obj':tenant_obj,'more_fun':True,
                                                       'saved_model_id': tenant_obj.room.id if tenant_obj.room else None,
-    'saved_property_id': tenant_obj.property.id if tenant_obj.property else None,'property':property,'is_tenant':True})
+    'saved_property_id': tenant_obj.property.id if tenant_obj.property else None,'property':property,'is_tenant':True,
+    'total_paid':total_paid, 'pending_dues':pending_dues, 'total_dues':total_dues,
+    'late_payment_count':late_payment_count, 'currency_symbol':currency_symbol,
+    'tenant_payments':tenant_payment_rows, 'tenant_rows':tenant_rows})
 
 @login_required(login_url='/')
 def tenant_move_out(request, id):
@@ -2302,10 +2332,10 @@ def expenses_list(request):
             'date': obj.paid_date.isoformat(),
             'time': obj.paid_time.strftime('%H:%M:%S') if obj.paid_time else '',
             'tenant_name': obj.tenant_name,
-            'room': obj.room.room_count,
+            'room': obj.room.room_count if obj.room else '',
             'property': obj.property.property_name,
             'amount': obj.amount,
-            'for': obj.m_for or obj.payment_type,
+            'for': obj.other_type if obj.payment_type == 'Others' and obj.other_type else obj.payment_type,
         })
 
     return JsonResponse({'data': data, 'total_amount': round(float(total_amount), 2), 'total_count': total_count})

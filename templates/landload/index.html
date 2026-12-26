@@ -15,7 +15,7 @@
     {% comment %} <div class="content-body"> {% endcomment %}
         
         <!-- users list start -->
-            <form method="get" class="dashboard-period-filter d-flex flex-wrap align-items-center justify-content-end gap-2 mb-3" aria-label="Dashboard date filter">
+            {% comment %} <form method="get" class="dashboard-period-filter d-flex flex-wrap align-items-center justify-content-end gap-2 mb-3" aria-label="Dashboard date filter">
               <select class="form-select" name="month" aria-label="Filter dashboard by month">
                 {% for month in month_choices %}<option value="{{ month.value }}" {% if month.value == current_month %}selected{% endif %}>{{ month.label }}</option>{% endfor %}
               </select>
@@ -23,7 +23,7 @@
                 {% for year in filter_years %}<option value="{{ year }}" {% if year == current_year %}selected{% endif %}>{{ year }}</option>{% endfor %}
               </select>
               <button type="submit" class="btn btn-primary">Go</button>
-            </form>
+            </form> {% endcomment %}
         
             <div class="row g-6">
                 {% comment %} <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xxl-2">

@@ -16,6 +16,10 @@
     <!-- END: Page CSS-->
 
     <!-- BEGIN: Custom CSS-->
+    <style>
+      .swal2-container { z-index: 20000 !important; }
+      .swal2-popup { z-index: 20001 !important; }
+    </style>
     {% comment %} <link rel="stylesheet" type="text/css" href="{% static 'assets/css/style.css' %}"> {% endcomment %}
     <!-- END: Custom CSS-->
 
@@ -31,10 +35,15 @@
       <nav aria-label="breadcrumb">
         <ol class="breadcrumb mb-0">
           <li class="breadcrumb-item"><a href="{% url 'landload:home' %}">Home</a></li>
-          <li class="breadcrumb-item " aria-current="page"><a href="{% url 'landload:tenant' %}">Tenants</a></li>
-          <li class="breadcrumb-item active">Dashboard</li>
+          <li class="breadcrumb-item" aria-current="page"><a href="{% url 'landload:tenant' %}">Tenants</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ tenant_obj.custom_id }}</li>
+          <li class="breadcrumb-item active" aria-current="page">Overview</li>
         </ol>
       </nav>
+      <div class="btn-group">
+        <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+        <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" href="{% url 'landload:tenant_view' id=tenant_id %}">Details</a></li><li><a class="dropdown-item" href="javascript:void(0);">Payments</a></li><li><span class="dropdown-item disabled">Tickets</span></li><li><span class="dropdown-item disabled">Tasks</span></li><li><span class="dropdown-item disabled">Logs</span></li><li><span class="dropdown-item disabled">Notes</span></li><li><a class="dropdown-item" href="javascript:void(0);">Dues</a></li></ul>
+      </div>
     </div>
               {% comment %} <section id="basic-datatable">
                 <div class="row">
@@ -60,24 +69,55 @@
                 </div>
               </section> {% endcomment %}
                 <!-- users list start -->
+                <div class="row g-3 mb-3">
+                  <div class="col-12 col-md-6 col-xl-3"><div class="card card-border-shadow-primary h-100"><div class="card-body"><div class="d-flex align-items-center mb-3"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-primary"><i class="icon-base ti tabler-user icon-28px"></i></span></div><h4 class="mb-0">TENANT</h4></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Name</span><small class="text-body-secondary">{{ tenant_obj.user.get_full_name|default:tenant_obj.user.email|default:'—' }}</small></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Property</span><small class="text-body-secondary">{{ tenant_obj.property.property_name|default:'—' }}</small></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Room</span><small class="text-body-secondary">{{ tenant_obj.room.room_count|default:'—' }}</small></div><div class="d-flex justify-content-between"><span class="text-heading fw-medium">Members</span><small class="text-body-secondary">{{ tenant_obj.room.total_capacity|default:'—' }}</small></div></div></div></div>
+                  <div class="col-12 col-md-6 col-xl-3"><div class="card card-border-shadow-info h-100"><div class="card-body"><div class="d-flex align-items-center mb-3"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-info"><i class="icon-base ti tabler-home-dollar icon-28px"></i></span></div><h4 class="mb-0">TENANCY</h4></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Move in Date</span><small class="text-body-secondary">{{ tenant_obj.move_in_date|date:'d M Y'|default:'—' }}</small></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Rent</span><small class="text-body-secondary">{{ currency_symbol }}{{ tenant_obj.rent|floatformat:2 }}</small></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Rent Cycle</span><small class="text-body-secondary">{{ tenant_obj.rent_due_day|default:'—' }}</small></div><div class="d-flex justify-content-between"><span class="text-heading fw-medium">Deposit</span><small class="text-body-secondary">{{ currency_symbol }}{{ tenant_obj.deposit|floatformat:2 }}</small></div></div></div></div>
+                  <div class="col-12 col-md-6 col-xl-3"><div class="card card-border-shadow-warning h-100"><div class="card-body"><div class="d-flex align-items-center mb-3"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-warning"><i class="icon-base ti tabler-cash icon-28px"></i></span></div><h4 class="mb-0">PAYMENTS</h4></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Total Dues</span><small class="text-body-secondary">{{ currency_symbol }}{{ total_dues|floatformat:2 }}</small></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Total Paid</span><small class="text-body-secondary">{{ currency_symbol }}{{ total_paid|floatformat:2 }}</small></div><div class="d-flex justify-content-between"><span class="text-heading fw-medium">Pending Dues</span><small class="text-body-secondary">{{ currency_symbol }}{{ pending_dues|floatformat:2 }}</small></div></div></div></div>
+                  <div class="col-12 col-md-6 col-xl-3"><div class="card card-border-shadow-success h-100"><div class="card-body"><div class="d-flex align-items-center mb-3"><div class="avatar me-3"><span class="avatar-initial rounded bg-label-success"><i class="icon-base ti tabler-phone icon-28px"></i></span></div><h4 class="mb-0">CONTACT</h4></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">No. of Late Payments</span><small class="text-body-secondary">{{ late_payment_count }}</small></div><div class="d-flex justify-content-between mb-2"><span class="text-heading fw-medium">Phone</span><small class="text-body-secondary">{{ tenant_obj.user.phone_number|default:'—' }}</small></div><div class="d-flex justify-content-between"><span class="text-heading fw-medium">Email</span><small class="text-body-secondary">{{ tenant_obj.user.email|default:'—' }}</small></div></div></div></div>
+                </div>
+                <div class="card mb-3">
+                  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><h5 class="card-title mb-0">Rent and payment records</h5><div class="d-flex gap-2"><input id="tenant-rent-search" class="form-control" placeholder="Search rent records"><select id="tenant-rent-month" class="form-select" aria-label="Filter by month"><option value="all">All months</option><option value="01">Jan</option><option value="02">Feb</option><option value="03">Mar</option><option value="04">Apr</option><option value="05">May</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Aug</option><option value="09">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option></select><select id="tenant-rent-year" class="form-select" aria-label="Filter by year"><option value="all">All years</option></select></div></div>
+                  <div class="table-responsive"><table class="table table-hover align-middle mb-0" id="tenant-rent-table"><thead><tr><th><input type="checkbox" class="form-check-input" id="tenant-rent-select-all"></th><th>Rent Due</th><th>Amount</th><th>Status</th><th>Date</th><th>To</th><th>Mode</th><th>Action</th></tr></thead><tbody>
+                    {% for row in tenant_rows %}<tr data-date="{{ row.date|date:'Y-m-d' }}"><td><input type="checkbox" class="form-check-input"></td><td>{{ row.rent_due }}</td><td>{{ currency_symbol }}{{ row.amount|floatformat:2 }}</td><td><span class="badge {% if row.status == 'Paid' %}bg-label-success{% elif row.status == 'Overdue' %}bg-label-danger{% elif row.status == 'Upcoming' %}bg-label-info{% elif row.status == 'Loss' %}bg-label-warning{% else %}bg-label-secondary{% endif %}">{{ row.status }}</span></td><td>{{ row.date|date:'d M Y' }}</td><td>{{ row.to|default:'—' }}</td><td>{{ row.mode }}</td><td><div class="dropdown"><button class="btn btn-sm btn-icon dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Payment actions"><i class="icon-base ti tabler-dots-vertical"></i></button><ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" target="_blank" rel="noopener" href="{% url 'landload:payment_add' %}?tenant_id={{ tenant_id }}">Collect Payment</a></li>{% if row.payment_id %}<li><a class="dropdown-item" target="_blank" rel="noopener" href="{% url 'landload:payment_view' id=row.payment_id %}">Payment Details</a></li>{% endif %}<li><button type="button" class="dropdown-item send-tenant-reminder">Send Reminder</button></li>{% if row.payment_id %}<li><button type="button" class="dropdown-item send-tenant-note" data-note-url="{% url 'landload:payment_comment_reference' pk=0 %}" data-payment-id="{{ row.payment_pk }}">Send Note</button></li>{% endif %}{% if row.status != 'Loss' %}<li><button type="button" class="dropdown-item text-danger mark-tenant-loss">Mark as Loss</button></li>{% endif %}</ul></div></td></tr>{% empty %}<tr><td colspan="8" class="text-center text-body-secondary py-4">No rent records found.</td></tr>{% endfor %}
+                  </tbody></table></div>
+                </div>
+                <script>
+                document.addEventListener('DOMContentLoaded', function(){
+                  const rows=[...document.querySelectorAll('#tenant-rent-table tbody tr[data-date]')];
+                  const month=document.getElementById('tenant-rent-month'), year=document.getElementById('tenant-rent-year'), search=document.getElementById('tenant-rent-search');
+                  const now=new Date(); const years=[...new Set([...rows.map(row=>row.dataset.date.slice(0,4)),String(now.getFullYear())])].sort().reverse(); years.forEach(y=>year.add(new Option(y,y))); month.value=String(now.getMonth()+1).padStart(2,'0'); year.value=String(now.getFullYear());
+                  function filterRows(){const q=search.value.toLowerCase(); rows.forEach(row=>{const date=row.dataset.date; const monthMatch=month.value==='all'||date.slice(5,7)===month.value; const yearMatch=year.value==='all'||date.slice(0,4)===year.value; row.hidden=!(monthMatch&&yearMatch&&row.textContent.toLowerCase().includes(q));});}
+                  document.getElementById('tenant-rent-table').addEventListener('click', async event=>{
+                    const csrf=document.cookie.split('; ').find(item=>item.startsWith('csrftoken='))?.split('=')[1]||'';
+                    const reminder=event.target.closest('.send-tenant-reminder');
+                    const popup=(title,text,icon='info')=>Swal.fire({title,text,icon,background:'#1e1e1e',color:'#ffffff',cancelButtonColor:'#6c757d',confirmButtonColor:'#7367f0'});
+                    if(reminder){const promptResult=await Swal.fire({title:'Send rent reminder',input:'textarea',inputValue:'Your rent payment is due. Please arrange payment.',showCancelButton:true,confirmButtonText:'Send reminder',cancelButtonText:'Cancel',background:'#1e1e1e',color:'#ffffff',cancelButtonColor:'#6c757d',confirmButtonColor:'#7367f0'});if(promptResult.isConfirmed&&promptResult.value){const response=await fetch("{% url 'landload:dues_send_message' tenant_id=tenant_id %}",{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRFToken':csrf},body:new URLSearchParams({message:promptResult.value})});const result=await response.json();popup(result.message||result.error||'Reminder sent.', '', response.ok?'success':'error');}return;}
+                    const note=event.target.closest('.send-tenant-note');
+                    if(note){const promptResult=await Swal.fire({title:'Send note',input:'textarea',inputPlaceholder:'Enter a note',showCancelButton:true,confirmButtonText:'Save note',cancelButtonText:'Cancel',background:'#1e1e1e',color:'#ffffff',cancelButtonColor:'#6c757d',confirmButtonColor:'#7367f0'});if(promptResult.isConfirmed&&promptResult.value){const endpoint=note.dataset.noteUrl.replace('/0/','/'+note.dataset.paymentId+'/');const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRFToken':csrf},body:new URLSearchParams({comment_reference:promptResult.value})});const result=await response.json();popup(result.message||result.error||'Note saved.','',response.ok?'success':'error');}return;}
+                    if(event.target.closest('.mark-tenant-loss')){const confirmResult=await Swal.fire({title:'Mark dues as loss?',text:'Outstanding tenant dues will be recorded as a loss.',icon:'warning',showCancelButton:true,confirmButtonText:'Yes, mark as loss',cancelButtonText:'Cancel',background:'#1e1e1e',color:'#ffffff',cancelButtonColor:'#6c757d',confirmButtonColor:'#7367f0'});if(confirmResult.isConfirmed){const response=await fetch("{% url 'landload:dues_mark_loss' tenant_id=tenant_id %}",{method:'POST',headers:{'X-CSRFToken':csrf}});const result=await response.json();popup(result.message||result.error||'Updated.','',response.ok?'success':'error');if(response.ok)location.reload();}}
+                  });
+                  month.addEventListener('change',filterRows);year.addEventListener('change',filterRows);search.addEventListener('input',filterRows);
+                  document.getElementById('tenant-rent-select-all').addEventListener('change',e=>rows.filter(r=>!r.hidden).forEach(r=>r.querySelector('input[type=checkbox]').checked=e.target.checked));filterRows();
+                });
+                </script>
                 <section class="app-user-list">
                 
                     <!-- list and filter start -->
                     <div class="card">
                         
-                        <div class="card-body border-bottom">
+                        {% comment %} <div class="card-body border-bottom">
                             <div class="row">
                                 <div class="col-md-4 ">
-                                    Tenant id - {{tenant_obj.custom_id}}
+                                    Tenant id - {{tenant_obj.custom_id}} {% endcomment %}
                                     {% comment %} <a href="{% url 'landload:listing_add' %}"><button class="btn btn-primary w-80 waves-effect waves-float waves-light" >Add Listing</button></a> {% endcomment %}
-                                </div>
+                                {% comment %} </div>
                                 <div class="col-md-6">
 
                                 </div>
-                                <div class="col-md-2 ">
+                                <div class="col-md-2 "> {% endcomment %}
                                    {% comment %} <a class="btn btn-outline-primary btn-sm mb-1" href="{% url 'landload:tenant_documents' tenant_id=tenant_obj.id %}">Documents</a> {% endcomment %}
                                    {% comment %} <div class="demo-inline-spacing"> {% endcomment %}
-                                        <div class="btn-group">
+                                        {% comment %} <div class="btn-group">
                                             <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                                             More
                                             </button>
@@ -94,71 +134,13 @@
                                             
                                             
                                             </ul>
-                                        </div>
+                                        </div> {% endcomment %}
                                     {% comment %} </div> {% endcomment %}
-                                </div>
+                                {% comment %} </div>
                             </div>
-                        </div>
+                        </div> {% endcomment %}
                         
-                        <div class="card-datatable table-responsive pt-0">
-                            {% comment %} <table class="user-list-table table table-hover">
-                                <thead class="table-light">
-                                  
-                                
-                                    <tr>
-                                        <th>Sn.</th>
-                                        <th>Id</th>
-                                        <th>Short Name</th>
-                                        <th>Type</th>
-                                        <th>Status</th>
-                                        <th>postcode</th>
-                                        <th>Total Room</th>
-                                        <th>Cost</th>
-                                        <th>Collection</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="dues-body">
-                                    {% for i in property %}
-                                    <tr>
-                                        <td>{{forloop.counter}}</td>
-                                        <td><a href="{% url 'landload:listing_view' id=i.id %}">{{i.custom_id}}</a></td>
-                                        <td>{{i.short_name}}</td>
-                                        <td>{{ i.property_type }}</td>
-                                        <td>{% if i.status %}Active{% else %}InActive{% endif %}</td>
-                                        <td>{{ i.postcode }}</td>
-                                        <td>{{ i.rooms }}</td>
-                                        <td>{{ i.cost }}</td>
-                                        <td></td>
-                                        <td>
-                                          <div class="dropdown">
-                                            <button type="button" class="btn btn-sm dropdown-toggle hide-arrow" data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i data-feather="more-vertical"></i>
-                                            </button>
-                                            <ul class="dropdown-menu">
-                                                <li>
-                                                    <a class="dropdown-item" href="javascript:void(0);">
-                                                        <i data-feather="edit-2" class="me-2"></i> Edit
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item" href="javascript:void(0);">
-                                                        <i data-feather="trash" class="me-2"></i> Delete
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                          </div>
-
-                                        </td>
-
-                                        
-                                    </tr>
-                                    {% empty %}
-                                      <tr><td colspan="5">No Listing found.</td></tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table> {% endcomment %}
-                        </div>
+                        
                         
                     </div>
                     <!-- list and filter end -->
@@ -169,9 +151,7 @@
         </div>
 {% endblock content %}
 {% block scriptjs %}
-
-
-
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- BEGIN: Page Vendor JS-->
     <script src="{% static 'app-assets/vendors/js/forms/select/select2.full.min.js' %}"></script>
@@ -195,7 +175,6 @@
     
     {% comment %} <script src="{% static 'app-assets/js/scripts/tables/listing-datatables.js' %}"></script> {% endcomment %}
     <!-- END: Page Vendor JS-->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- BEGIN: Theme JS-->
     <!-- <script src="{% static 'app-assets/js/core/app-menu.js' %}"></script>

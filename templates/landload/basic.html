@@ -66,6 +66,28 @@
     <!--? Config:  Mandatory theme config file contain global vars & default theme options, Set your preferred theme option in this file.  -->
 
     <script src="{% static 'v2/assets/js/config.js' %}"></script>
+    <style>
+      .sidebar-brand-image {
+        width: 184px;
+        height: 56px;
+        object-fit: contain;
+        object-position: left center;
+      }
+      .sidebar-brand-mark {
+        display: none;
+        width: 32px;
+        height: 18px;
+        object-fit: cover;
+        object-position: top center;
+        border-radius: 4px;
+      }
+      @media (min-width: 1200px) {
+        .layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .sidebar-brand-image,
+        .menu-collapsed:not(:hover) .app-brand .sidebar-brand-image { display: none; }
+        .layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .sidebar-brand-mark,
+        .menu-collapsed:not(:hover) .app-brand .sidebar-brand-mark { display: block; }
+      }
+    </style>
     {% block style %}{% endblock style %}
   </head>
 
@@ -78,8 +100,9 @@
         <aside id="layout-menu" class="layout-menu menu-vertical menu">
           <div class="app-brand demo">
             <a href="index.html" class="app-brand-link">
-              <span class="app-brand-logo demo">
-                {% comment %} <img src="{% static 'app-assets/images/misu_logo/logo2.png' %}" alt="Logo" width="40" height="40" /> {% endcomment %}
+              <img class="sidebar-brand-image" src="{% static 'app-assets/images/logo/rozario-logo.jpeg' %}" alt="Rozario Accommodation" />
+              <img class="sidebar-brand-mark" src="{% static 'app-assets/images/logo/rozario-logo.jpeg' %}" alt="Rozario" />
+              {% comment %}<span class="app-brand-logo demo">
                 {% comment %} <span class="text-primary">
                   <svg width="32" height="22" viewBox="0 0 32 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path
@@ -106,8 +129,7 @@
                       fill="currentColor" />
                   </svg>
                 </span> {% endcomment %}
-              </span>
-              <span class="app-brand-text demo menu-text fw-bold ms-3">X1</span>
+              {% comment %}</span>{% endcomment %}
             </a>
 
             <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto">

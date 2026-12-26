@@ -412,12 +412,16 @@ class Payment(models.Model):
         super().save(*args, **kwargs)
 
 class Expenses(models.Model):
-    PAYMENT_TYPE_CHOICES = [('Rent', 'Rent'), ('Deposit', 'Deposit'), ('Others', 'Others')]
+    PAYMENT_TYPE_CHOICES = [(value, value) for value in ('Rent', 'Council tax', 'Electricity', 'Gas', 'Water', 'Maintenance', 'Internet', 'Cleaning', 'Others')]
     custom_id = models.CharField(max_length=10, unique=True, blank=True)
     property = models.ForeignKey(Property,on_delete=models.CASCADE)
-    room = models.ForeignKey(Rooms,on_delete=models.CASCADE)
-    tenant_name = models.CharField(max_length=255)
-    payment_type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES, default='Rent')
+    room = models.ForeignKey(Rooms,on_delete=models.CASCADE, null=True, blank=True)
+    tenant_name = models.CharField(max_length=255, blank=True)
+    payment_type = models.CharField(max_length=100, choices=PAYMENT_TYPE_CHOICES, default='Rent')
+    other_type = models.CharField(max_length=100, blank=True)
+    paid_to = models.CharField(max_length=255, blank=True)
+    paid_by = models.CharField(max_length=255, blank=True)
+    note = models.TextField(blank=True)
     m_for = models.CharField(choices=[('Weekly Rent','Weekly Rent'),('Monthly Rent','Monthly Rent'),('Rent WS','Rent WS'),('Deposit','Deposit'),('Penalty','Penalty'),('Custom','Custom')], max_length=50, blank=True)
     period_start = models.DateField(null=True, blank=True)
     amount = models.FloatField()

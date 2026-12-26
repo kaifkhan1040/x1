@@ -300,15 +300,54 @@ class PaymentReadOnlyForm(PaymentForm):
             field.widget.attrs['readonly'] = True
             field.widget.attrs['disabled'] = True
 
-class ExpensesForm(PaymentEntryFormMixin, ModelForm):
-    tenant_name = forms.ChoiceField(
-        choices=(), required=True,
-        widget=forms.Select(attrs={'class': 'form-select select2', 'id': 'tenant_id'}),
-    )
+class ExpensesForm(ModelForm):
+    tenant_name = forms.ChoiceField(choices=(), required=False, widget=forms.Select(attrs={'class': 'form-select', 'id': 'tenant_id'}))
+    other_type = forms.CharField(required=False, max_length=100, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter expense type'}))
 
     class Meta:
         model = Expenses
-        exclude = ('landload', 'is_active')
+        exclude = ('landload', 'is_active', 'm_for', 'period_start')
+        widgets = {
+            'paid_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'paid_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+            'property': forms.Select(attrs={'class': 'form-select'}),
+            'room': forms.Select(attrs={'class': 'form-select'}),
+            'payment_type': forms.Select(attrs={'class': 'form-select'}),
+            'amount': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'}),
+            'method': forms.Select(attrs={'class': 'form-select'}),
+            'paid_to': forms.TextInput(attrs={'class': 'form-control'}),
+            'paid_by': forms.TextInput(attrs={'class': 'form-control'}),
+            'note': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+
+    def __init__(self, *args, landlord=None, **kwargs):
+        self.landlord = landlord
+        super().__init__(*args, **kwargs)
+        self.fields['room'].required = False
+        self.fields['property'].queryset = Property.objects.filter(landload=landlord, is_active=True) if landlord else Property.objects.none()
+        if self.instance.pk and self.instance.payment_type not in dict(self.fields['payment_type'].choices):
+            self.fields['payment_type'].choices = list(self.fields['payment_type'].choices) + [(self.instance.payment_type, self.instance.payment_type)]
+        self.fields['tenant_name'].choices = [('', 'Select tenant (optional)')]
+        property_id = self.data.get('property') or getattr(self.instance, 'property_id', None)
+        room_id = self.data.get('room') or getattr(self.instance, 'room_id', None)
+        self.fields['room'].queryset = Rooms.objects.filter(property_id=property_id, property__landload=landlord) if landlord and property_id else Rooms.objects.none()
+        tenants = Tenant.objects.filter(landload=landlord, is_active=True, tenant_status='Active')
+        if property_id:
+            tenants = tenants.filter(property_id=property_id)
+        if room_id:
+            tenants = tenants.filter(room_id=room_id)
+        self.fields['tenant_name'].choices += [((f'{t.user.first_name} {t.user.last_name}'.strip() or t.user.email), (f'{t.user.first_name} {t.user.last_name}'.strip() or t.user.email)) for t in tenants.select_related('user') if t.user]
+
+    def clean(self):
+        cleaned = super().clean()
+        prop, room = cleaned.get('property'), cleaned.get('room')
+        if prop and self.landlord and prop.landload_id != self.landlord.id:
+            self.add_error('property', 'Choose one of your properties.')
+        if room and prop and room.property_id != prop.id:
+            self.add_error('room', 'Choose a room in the selected property.')
+        if cleaned.get('payment_type') == 'Others' and not (cleaned.get('other_type') or '').strip():
+            self.add_error('other_type', 'Enter the expense type.')
+        return cleaned
 
 class ExpensesReadOnlyForm(ExpensesForm):
     def __init__(self, *args, **kwargs):

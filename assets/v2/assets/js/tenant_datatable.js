@@ -141,6 +141,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
     }
       ],
       columnDefs: [
+        { targets: [0, 1, 2, 4, 6, 7, 8], searchable: false },
+        { targets: [3, 5], searchable: true },
         {
           // For Responsive
            className: 'control',

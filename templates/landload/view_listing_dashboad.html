@@ -155,7 +155,7 @@
               </ul>
             </div>
           </div>
-          <form method="get" class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3" aria-label="Property dashboard date filter">
+          {% comment %} <form method="get" class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3" aria-label="Property dashboard date filter">
             <select class="form-select" name="month" aria-label="Filter property dashboard by month" style="width:5.25rem;height:2.5rem">
               {% for month in month_choices %}<option value="{{ month.value }}" {% if month.value == current_month %}selected{% endif %}>{{ month.label }}</option>{% endfor %}
             </select>
@@ -163,7 +163,7 @@
               {% for year in filter_years %}<option value="{{ year }}" {% if year == current_year %}selected{% endif %}>{{ year }}</option>{% endfor %}
             </select>
             <button type="submit" class="btn btn-primary">Go</button>
-          </form>
+          </form> {% endcomment %}
              
                 <!-- users list start -->
                
