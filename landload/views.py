@@ -137,14 +137,14 @@ def tenant_due_balance(tenant, as_of):
     return tenant_due_summary(tenant, as_of)['balance']
     
 def property_earning_report(request,year,pro_id):
-    property_obj = get_object_or_404(Property, id=pro_id, landload=request.user)
+    property_obj = get_object_or_404(Property, id=pro_id)
     monthly_income = [0.0] * 12
     monthly_expense = [0.0] * 12
     income_rows = Payment.objects.filter(
-        landload=request.user, property=property_obj, is_active=True, paid_date__year=year,
+        property=property_obj, is_active=True, paid_date__year=year,
     ).annotate(month=ExtractMonth('paid_date')).values('month').annotate(total=Sum('amount'))
     expense_rows = Expenses.objects.filter(
-        landload=request.user, property=property_obj, is_active=True, paid_date__year=year,
+        property=property_obj, is_active=True, paid_date__year=year,
     ).annotate(month=ExtractMonth('paid_date')).values('month').annotate(total=Sum('amount'))
     for row in income_rows:
         monthly_income[row['month'] - 1] = float(row['total'] or 0)
@@ -157,7 +157,7 @@ def property_earning_report(request,year,pro_id):
         month_start = datetime.date(int(year), month_index + 1, 1)
         month_end = datetime.date(int(year), month_index + 1, calendar.monthrange(int(year), month_index + 1)[1])
         monthly_discount[month_index] = float(Discount.objects.filter(
-            landload=request.user, property=property_obj, is_active=True,
+            property=property_obj, is_active=True,
         ).filter(
             Q(discount_type='One time', date__range=(month_start, month_end)) |
             Q(discount_type='Recurring', start_date__lte=month_end, end_date__gte=month_start)
@@ -180,10 +180,10 @@ def earning_report(request,year):
     income_by_property_month = {}
     expense_by_property_month = {}
     payment_rows = Payment.objects.filter(
-        landload=request.user, is_active=True, paid_date__year=year,
+        is_active=True, paid_date__year=year,
     ).annotate(month=ExtractMonth('paid_date')).values('property_id', 'month').annotate(total=Sum('amount'))
     expense_rows = Expenses.objects.filter(
-        landload=request.user, is_active=True, paid_date__year=year,
+        is_active=True, paid_date__year=year,
     ).annotate(month=ExtractMonth('paid_date')).values('property_id', 'month').annotate(total=Sum('amount'))
     for row in payment_rows:
         month_index = row['month'] - 1
@@ -208,7 +208,7 @@ def earning_report(request,year):
         month_start = datetime.date(int(year), month_index + 1, 1)
         month_end = datetime.date(int(year), month_index + 1, calendar.monthrange(int(year), month_index + 1)[1])
         monthly_discount[month_index] = float(Discount.objects.filter(
-            landload=request.user, is_active=True,
+            is_active=True,
         ).filter(
             Q(discount_type='One time', date__range=(month_start, month_end)) |
             Q(discount_type='Recurring', start_date__lte=month_end, end_date__gte=month_start)
@@ -243,26 +243,24 @@ def monthly_profit_comparison_by_property(request):
 
     # Get all properties for this landlord
     finance_property_ids = set(
-        Payment.objects.filter(landload=request.user, is_active=True)
+        Payment.objects.filter(is_active=True)
         .values_list('property_id', flat=True).distinct()
     ) | set(
-        Expenses.objects.filter(landload=request.user, is_active=True)
+        Expenses.objects.filter(is_active=True)
         .values_list('property_id', flat=True).distinct()
     )
-    properties = Property.objects.filter(landload=request.user, id__in=finance_property_ids)
+    properties = Property.objects.filter(id__in=finance_property_ids)
     # print('properties',properties)
     for prop_id in properties:
         # This month totals
         this_month_payments = Payment.objects.filter(
             property_id=prop_id,
-            landload=request.user,
             is_active=True,
             paid_date__range=[this_month_start, this_month_end]
         ).aggregate(total=Sum('amount'))['total'] or 0
 
         this_month_expenses = Expenses.objects.filter(
             property_id=prop_id,
-            landload=request.user,
             is_active=True,
             paid_date__range=[this_month_start, this_month_end]
         ).aggregate(total=Sum('amount'))['total'] or 0
@@ -272,14 +270,12 @@ def monthly_profit_comparison_by_property(request):
         # Last month totals
         last_month_payments = Payment.objects.filter(
             property_id=prop_id,
-            landload=request.user,
             is_active=True,
             paid_date__range=[last_month_start, last_month_end]
         ).aggregate(total=Sum('amount'))['total'] or 0
 
         last_month_expenses = Expenses.objects.filter(
             property_id=prop_id,
-            landload=request.user,
             is_active=True,
             paid_date__range=[last_month_start, last_month_end]
         ).aggregate(total=Sum('amount'))['total'] or 0
@@ -338,18 +334,18 @@ def monthly_profit_comparison_by_property(request):
     return properties_data,properties_data_loss
 
 
-def property_monthly_totals(landlord, month, year):
+def property_monthly_totals(month, year):
     start_date = datetime.date(year, month, 1)
     end_date = datetime.date(year, month, calendar.monthrange(year, month)[1])
-    properties = Property.objects.filter(landload=landlord, is_active=True).order_by('property_name')
+    properties = Property.objects.filter(is_active=True).order_by('property_name')
     income_by_property = dict(
         Payment.objects.filter(
-            landload=landlord, is_active=True, paid_date__range=(start_date, end_date),
+            is_active=True, paid_date__range=(start_date, end_date),
         ).values('property_id').annotate(total=Sum('amount')).values_list('property_id', 'total')
     )
     expense_by_property = dict(
         Expenses.objects.filter(
-            landload=landlord, is_active=True, paid_date__range=(start_date, end_date),
+            is_active=True, paid_date__range=(start_date, end_date),
         ).values('property_id').annotate(total=Sum('amount')).values_list('property_id', 'total')
     )
     performance = []
@@ -431,19 +427,19 @@ def index(request):
 
     profit_month, profit_year = selected_card_period('profit_month', 'profit_year')
     loss_month, loss_year = selected_card_period('loss_month', 'loss_year')
-    profit_by_property, _ = property_monthly_totals(request.user, profit_month, profit_year)
-    _, loss_by_property = property_monthly_totals(request.user, loss_month, loss_year)
+    profit_by_property, _ = property_monthly_totals(profit_month, profit_year)
+    _, loss_by_property = property_monthly_totals(loss_month, loss_year)
     current_month_start = datetime.date(selected_year, selected_month, 1)
     current_month_end = datetime.date(
         selected_year, selected_month,
         calendar.monthrange(selected_year, selected_month)[1],
     )
     month_payments = Payment.objects.filter(
-        landload=request.user, is_active=True,
+        is_active=True,
         paid_date__range=(current_month_start, current_month_end),
     )
     month_expenses = Expenses.objects.filter(
-        landload=request.user, is_active=True,
+        is_active=True,
         paid_date__range=(current_month_start, current_month_end),
     )
     payments_by_property = dict(
@@ -465,20 +461,20 @@ def index(request):
         for property_id in property_ids
     )
     month_discounts = Discount.objects.filter(
-        landload=request.user, is_active=True,
+        is_active=True,
     ).filter(
         Q(discount_type='One time', date__range=(current_month_start, current_month_end)) |
         Q(discount_type='Recurring', start_date__lte=current_month_end, end_date__gte=current_month_start)
     )
     total_discount = month_discounts.aggregate(total=Sum('amount'))['total'] or 0
     profit = total_earnings - total_expenses - float(total_discount) - total_loss
-    listing=Property.objects.filter(landload=request.user)
+    listing=Property.objects.all()
     # Dashboard date range defaults to the full current calendar month.
     payment = month_payments.order_by('-paid_date', '-paid_time', '-id')[:10]
     expense = month_expenses.order_by('-paid_date', '-paid_time', '-id')[:10]
     dashboard_due_rows = []
     due_tenants = Tenant.objects.filter(
-        landload=request.user, is_active=True, tenant_status='Active', property__is_active=True,
+        is_active=True, tenant_status='Active', property__is_active=True,
     ).select_related('user', 'property', 'room')
     for due_tenant in due_tenants:
         due_summary = tenant_due_summary(due_tenant, today)
@@ -506,7 +502,6 @@ def index(request):
     if is_locked:
         return redirect('landload:onboading')
     active_properties = Property.objects.filter(
-        landload=request.user,
         is_active=True,
         property_status='Active',
     )
@@ -672,12 +667,13 @@ def setup_location(request):
         form = SetLocationForm()
     
     return render(request, 'landload/location_setup.html', {'form': form})
+
 @login_required(login_url='/')
 def listing(request):
     data=LandlordProfile.objects.filter(landlord=request.user).first()
     symbol = get_symbol(data.currency)
     query = request.GET.get('q', '')
-    property = Property.objects.filter(landload=request.user).order_by('display_order', 'id')
+    property = Property.objects.all().order_by('display_order', 'id')
     # print('pro------------------------------------>',property)
     if query:
         property = property.filter(
@@ -690,7 +686,7 @@ def listing(request):
     start_year = today.year + 1
     return render(request,'landload/listing.html',{
         'property':property,
-        'property_order':Property.objects.filter(landload=request.user).order_by('display_order', 'id'),
+        'property_order':Property.objects.all().order_by('display_order', 'id'),
         'search_field':True,
         'is_listing':True,
         'current_month':today.month,
@@ -704,7 +700,7 @@ def listing_property_order(request):
     if request.method != 'POST':
         return redirect('landload:listing')
 
-    properties = list(Property.objects.filter(landload=request.user).order_by('id'))
+    properties = list(Property.objects.all().order_by('id'))
     submitted_ids = request.POST.getlist('property_id')
     expected_ids = {str(property_obj.id) for property_obj in properties}
     if len(submitted_ids) != len(expected_ids) or set(submitted_ids) != expected_ids:
@@ -724,12 +720,12 @@ def listing_property_order(request):
 
     order_values = [order for _, order in orders]
     if len(order_values) != len(set(order_values)):
-        messages.error(request, 'Each property must have a different order number.')
+        messages.error(request, 'Each property must have a unique display order. Choose a different number for every property.')
         return redirect('landload:listing')
 
     with transaction.atomic():
         for property_id, order in orders:
-            Property.objects.filter(id=property_id, landload=request.user).update(display_order=order)
+            Property.objects.filter(id=property_id).update(display_order=order)
 
     messages.success(request, 'Property order saved.')
     return redirect('landload:listing')
@@ -749,7 +745,7 @@ def submit_step(request, step):
             formidtemp=request.POST.get('formid1')
             form = PropertyForm(post_data)
             if formidtemp:
-                prodata=Property.objects.filter(id=formidtemp, landload=request.user).first()
+                prodata=Property.objects.filter(id=formidtemp).first()
                 if not prodata:
                     return JsonResponse({
                         'success': False,
@@ -800,7 +796,7 @@ def submit_step(request, step):
 
         elif step == '3':
             formid = request.POST.get('formid2')
-            property_obj = get_object_or_404(Property, id=formid, landload=request.user)
+            property_obj = get_object_or_404(Property, id=formid)
             save_listing_photos(request, property_obj)
             photo_context = photo_upload_context(property_obj)
             return JsonResponse({
@@ -854,7 +850,7 @@ def listing_add(request):
     data=LandlordProfile.objects.filter(landlord=request.user).first()
     video_form=''
     # print('*'*1000,request.method)
-    next_display_order = (Property.objects.filter(landload=request.user)
+    next_display_order = (Property.objects.all()
                           .order_by('-display_order')
                           .values_list('display_order', flat=True)
                           .first() or 0) + 1
@@ -998,7 +994,7 @@ def listing_view(request,id):
 @login_required(login_url='/')
 def listing_dashboard(request,id):
     form2=FinancialBreakdownReadOnlyform()
-    property_obj = get_object_or_404(Property, custom_id=id, landload=request.user)
+    property_obj = get_object_or_404(Property, custom_id=id)
     today = localdate()
     try:
         selected_year = int(request.GET.get('year', today.year))
@@ -1034,16 +1030,16 @@ def listing_dashboard(request,id):
     }
     occupied_vs_advertised=[occupied_count,empty_count]
     month_payments = Payment.objects.filter(
-        landload=request.user, property=property_obj, is_active=True, paid_date__range=(month_start, month_end),
+        property=property_obj, is_active=True, paid_date__range=(month_start, month_end),
     )
     month_expenses = Expenses.objects.filter(
-        landload=request.user, property=property_obj, is_active=True, paid_date__range=(month_start, month_end),
+        property=property_obj, is_active=True, paid_date__range=(month_start, month_end),
     )
     payment = month_payments.order_by('-paid_date', '-paid_time', '-id')[:10]
     expense = month_expenses.order_by('-paid_date', '-paid_time', '-id')[:10]
     income = month_payments.aggregate(total=Sum('amount'))['total'] or 0
     total_expenses = month_expenses.aggregate(total=Sum('amount'))['total'] or 0
-    total_discount = Discount.objects.filter(landload=request.user, property=property_obj, is_active=True).filter(
+    total_discount = Discount.objects.filter(property=property_obj, is_active=True).filter(
         Q(discount_type='One time', date__range=(month_start, month_end)) |
         Q(discount_type='Recurring', start_date__lte=month_end, end_date__gte=month_start)
     ).aggregate(total=Sum('amount'))['total'] or 0
@@ -1052,7 +1048,7 @@ def listing_dashboard(request,id):
 
     due_rows = []
     tenants_with_dues = Tenant.objects.filter(
-        landload=request.user, property=property_obj, is_active=True, tenant_status='Active',
+        property=property_obj, is_active=True, tenant_status='Active',
     ).select_related('user')
     for tenant in tenants_with_dues:
         due_summary = tenant_due_summary(tenant, today)
@@ -1085,7 +1081,7 @@ def listing_dashboard(request,id):
 
 @login_required(login_url='/')
 def listing_update(request,id):
-    property_obj = get_object_or_404(Property, pk=id, landload=request.user)
+    property_obj = get_object_or_404(Property, pk=id)
     outside_images = PropertyImage.objects.filter(property=property_obj, field_type='outside')
     parking_images = PropertyImage.objects.filter(property=property_obj, field_type='parking')
     garage_images = PropertyImage.objects.filter(property=property_obj, field_type='garage')
@@ -1109,7 +1105,7 @@ def listing_update(request,id):
     form3 = MultiImageForm()
     if request.method == 'POST':
         post_data = request.POST.copy()
-        post_data['landload']=request.user
+        post_data['landload']=str(property_obj.landload_id or '')
         post_data['is_active']=True
         post_data['status']=True
         form = PropertyForm(post_data, request.FILES, instance=property_obj)
@@ -1256,7 +1252,7 @@ def deactivate_property(request,pk):
 @login_required(login_url='/')
 def tenant(request):
     query = request.GET.get('q', '')
-    tenant = Tenant.objects.filter(landload=request.user)
+    tenant = Tenant.objects.all()
    
     if query:
         tenant = tenant.filter(
@@ -1264,7 +1260,7 @@ def tenant(request):
             Q(custom_id__icontains=query) |
             Q(property__short_name__icontains=query) 
         )
-    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
+    properties = Property.objects.filter(is_active=True).order_by('property_name')
     selected_property_id = (request.GET.get('property_id') or '').strip()
     if not selected_property_id.isdigit() or not properties.filter(id=int(selected_property_id)).exists():
         selected_property_id = ''
@@ -1296,16 +1292,16 @@ def listing_list(request):
         year, month = today.year, today.month
 
     data = []
-    tenant_qs  = Property.objects.filter(landload=request.user).order_by('display_order', 'id')
+    tenant_qs  = Property.objects.all().order_by('display_order', 'id')
     payment_totals = dict(
         Payment.objects.filter(
-            landload=request.user, is_active=True,
+            is_active=True,
             paid_date__year=year, paid_date__month=month,
         ).values('property_id').annotate(total=Sum('amount')).values_list('property_id', 'total')
     )
     expense_totals = dict(
         Expenses.objects.filter(
-            landload=request.user, is_active=True,
+            is_active=True,
             paid_date__year=year, paid_date__month=month,
         ).values('property_id').annotate(total=Sum('amount')).values_list('property_id', 'total')
     )
@@ -1331,9 +1327,7 @@ def listing_list(request):
 @login_required(login_url='/')
 def payment_list(request):
     data = []
-    payments = Payment.objects.filter(
-        landload=request.user, is_active=True
-    )
+    payments = Payment.objects.filter(is_active=True)
     start_date = parse_date(request.GET.get('start_date', ''))
     end_date = parse_date(request.GET.get('end_date', ''))
     if start_date:
@@ -1353,7 +1347,7 @@ def payment_list(request):
     total_count = payments.count()
     payments = payments.select_related('property', 'room').order_by('-paid_date', '-paid_time', '-id')
     tenant_emails = {}
-    for tenant in Tenant.objects.filter(landload=request.user).select_related('user'):
+    for tenant in Tenant.objects.all().select_related('user'):
         if tenant.user:
             tenant_emails[(tenant.property_id, tenant.user.get_full_name().strip().casefold())] = tenant.user.email
     for i, obj in enumerate(payments, start=1):
@@ -1398,9 +1392,8 @@ def tenant_list(request):
     if year < 2022 or year > today.year + 1 or not 1 <= month <= 12:
         year, month = today.year, today.month
     as_of = datetime.date(year, month, calendar.monthrange(year, month)[1])
-    tenant = Tenant.objects.filter(landload=request.user).select_related('user', 'property', 'room')
+    tenant = Tenant.objects.all().select_related('user', 'property', 'room')
     rent_payments = Payment.objects.filter(
-        landload=request.user,
         is_active=True,
     ).filter(Q(m_for='Rent WS') | Q(payment_type='Rent Due')).filter(
         paid_date__lte=as_of,
@@ -1586,7 +1579,7 @@ def tenant_available_rooms(request):
 @login_required(login_url='/')
 def get_room(request):
     category_id = request.GET.get('category_id')
-    existing_rooms = Rooms.objects.filter(property_id=category_id, property__landload=request.user,
+    existing_rooms = Rooms.objects.filter(property_id=category_id,
                                           property__is_active=True).values('id', 'room_count')
     # symbole = Country.objects.get(code=category_id)
     return JsonResponse({'existing_rooms': list(existing_rooms)})
@@ -1642,11 +1635,11 @@ def deposit_tenants(request):
 @login_required(login_url='/')
 def discount_tenants(request):
     property_obj = get_object_or_404(
-        Property, pk=request.GET.get('property_id'), landload=request.user, is_active=True
+        Property, pk=request.GET.get('property_id'), is_active=True
     )
     room = get_object_or_404(Rooms, pk=request.GET.get('room_id'), property=property_obj)
     tenants = Tenant.objects.filter(
-        landload=request.user, property=property_obj, room=room,
+        property=property_obj, room=room,
         is_active=True, tenant_status='Active'
     ).select_related('user').order_by('user__first_name', 'user__last_name')
     return JsonResponse({'tenants': [
@@ -1658,7 +1651,7 @@ def discount_tenants(request):
 
 @login_required(login_url='/')
 def tenant_view(request,id):
-    tenant_obj = get_object_or_404(Tenant.objects.select_related('user', 'property', 'room'), pk=id, landload=request.user)
+    tenant_obj = get_object_or_404(Tenant.objects.select_related('user', 'property', 'room'), pk=id)
     user = tenant_obj.user
     initial = {
         'first_name': user.first_name if user else '',
@@ -1688,11 +1681,11 @@ def tenant_view(request,id):
 
 @login_required(login_url='/')
 def tenant_dashboard(request,id):
-    property = Property.objects.filter(landload=request.user,is_active=True)
-    tenant_obj = get_object_or_404(Tenant.objects.select_related('user', 'property', 'room'), pk=id, landload=request.user)
+    property = Property.objects.filter(is_active=True)
+    tenant_obj = get_object_or_404(Tenant.objects.select_related('user', 'property', 'room'), pk=id)
     form = TenantReadOnlyForm(instance=tenant_obj)
     tenant_name = (f'{tenant_obj.user.first_name} {tenant_obj.user.last_name}'.strip() or tenant_obj.user.email) if tenant_obj.user else ''
-    tenant_payments = Payment.objects.filter(landload=request.user, property=tenant_obj.property, tenant_name__iexact=tenant_name, is_active=True)
+    tenant_payments = Payment.objects.filter(property=tenant_obj.property, tenant_name__iexact=tenant_name, is_active=True)
     total_paid = float(tenant_payments.aggregate(total=Sum('amount'))['total'] or 0)
     tenant_payment_rows = tenant_payments.order_by('-paid_date', '-paid_time', '-id')
     due_summary = tenant_due_summary(tenant_obj, localdate())
@@ -1712,7 +1705,7 @@ def tenant_dashboard(request,id):
         next_due = tenant_rent_cycle_start(tenant_obj, today, tenant_obj.rent_due_day) + datetime.timedelta(days=cadence_days)
         if next_due > today:
             tenant_rows.append({'due_date': next_due, 'rent_due': 'Rent', 'amount': max(float(tenant_obj.rent) - float(tenant_obj.discount or 0), 0), 'status': 'Upcoming', 'date': next_due, 'to': tenant_name, 'mode': '—', 'payment_id': None})
-    for writeoff in DuesWriteOff.objects.filter(tenant=tenant_obj, landload=request.user, is_active=True):
+    for writeoff in DuesWriteOff.objects.filter(tenant=tenant_obj, is_active=True):
         tenant_rows.append({'due_date': writeoff.date, 'rent_due': writeoff.reason or 'Dues write-off', 'amount': writeoff.amount, 'status': 'Loss', 'date': writeoff.date, 'to': tenant_name, 'mode': '—', 'payment_id': None})
     tenant_rows.sort(key=lambda row: (row['due_date'], row['status'] != 'Upcoming'))
     profile = LandlordProfile.objects.filter(landlord=request.user).first()
@@ -1890,7 +1883,7 @@ def tenant_invite_add(request):
 def dues(request):
     today = localdate()
     tenants = Tenant.objects.filter(
-        landload=request.user, is_active=True, tenant_status='Active', property__is_active=True,
+        is_active=True, tenant_status='Active', property__is_active=True,
     ).select_related('user', 'property', 'room').order_by('user__first_name', 'user__last_name')
     property_ids = [value for value in request.GET.get('properties', '').split(',') if value.isdigit()]
     room_ids = [value for value in request.GET.get('rooms', '').split(',') if value.isdigit()]
@@ -1910,7 +1903,7 @@ def dues(request):
             continue
         full_name = (f'{tenant.user.first_name} {tenant.user.last_name}'.strip() or tenant.user.email) if tenant.user else tenant.custom_id
         latest_rent_payment = Payment.objects.filter(
-            landload=request.user, property=tenant.property, tenant_name__iexact=full_name,
+            property=tenant.property, tenant_name__iexact=full_name,
             is_active=True, payment_type='Rent Due', m_for__in=['Weekly Rent', 'Bi-Weekly Rent', 'Monthly Rent', 'Daily Rent'],
         ).order_by('-paid_date', '-paid_time', '-id').first()
         frequency = latest_rent_payment.m_for if latest_rent_payment else ''
@@ -1930,10 +1923,10 @@ def dues(request):
     total_dues = round(sum(row['balance'] for row in rows), 2)
     highest_due = rows[0] if rows else None
     longest_due = max(rows, key=lambda row: (row['days_due'], row['balance']), default=None)
-    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
-    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_count')
+    properties = Property.objects.filter(is_active=True).order_by('property_name')
+    rooms = Rooms.objects.select_related('property').order_by('room_count')
     filter_tenants = Tenant.objects.filter(
-        landload=request.user, is_active=True, tenant_status='Active', property__is_active=True,
+        is_active=True, tenant_status='Active', property__is_active=True,
     ).select_related('user').order_by('user__first_name', 'user__last_name')
     profile = LandlordProfile.objects.filter(landlord=request.user).first()
     return render(request, 'landload/dues.html', {
@@ -1985,7 +1978,7 @@ def dues_mark_loss(request, tenant_id):
 @login_required(login_url='/')
 def payment(request):
     query = request.GET.get('q', '')
-    dues = Payment.objects.filter(landload=request.user,is_active=True)
+    dues = Payment.objects.filter(is_active=True)
     if query:
         dues = dues.filter(
             Q(tenant_name__icontains=query) |
@@ -1995,9 +1988,9 @@ def payment(request):
         )
     landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
     currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
-    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
-    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_count')
-    payment_tenants = list(Payment.objects.filter(landload=request.user, is_active=True)
+    properties = Property.objects.filter(is_active=True).order_by('property_name')
+    rooms = Rooms.objects.select_related('property').order_by('room_count')
+    payment_tenants = list(Payment.objects.filter(is_active=True)
                           .values_list('tenant_name', flat=True).distinct().order_by('tenant_name'))
     return render(request,'landload/payment.html',{
         'dues':dues,'search_field':True,'is_payment':True, 'symbol':currency_symbol,
@@ -2105,7 +2098,7 @@ def payment_add(request):
 
 @login_required(login_url='/')
 def payment_view(request,id):
-    property = Property.objects.filter(landload=request.user,is_active=True)
+    property = Property.objects.filter(is_active=True)
     property_obj = get_object_or_404(Payment, custom_id=id)
     form = PaymentReadOnlyForm(instance=property_obj, landlord=request.user)
     rooms=Rooms.objects.filter(property=property_obj.property)
@@ -2122,7 +2115,7 @@ def payment_view(request,id):
 
 @login_required(login_url='/')
 def payment_update(request,id):
-    property = Property.objects.filter(landload=request.user,is_active=True)
+    property = Property.objects.filter(is_active=True)
     property_obj = get_object_or_404(Payment, pk=id)
     if request.method == 'POST':
         post_data = request.POST.copy()
@@ -2182,7 +2175,7 @@ def expense(request):
     query = request.GET.get('q', '')
     # print('*'*1000)
     # print(query)
-    dues = Expenses.objects.filter(landload=request.user,is_active=True)
+    dues = Expenses.objects.filter(is_active=True)
     if query:
         dues = dues.filter(
             Q(tenant_name__icontains=query) |
@@ -2192,9 +2185,9 @@ def expense(request):
         )
     landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
     currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
-    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
-    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_count')
-    expense_tenants = list(Expenses.objects.filter(landload=request.user, is_active=True)
+    properties = Property.objects.filter(is_active=True).order_by('property_name')
+    rooms = Rooms.objects.select_related('property').order_by('room_count')
+    expense_tenants = list(Expenses.objects.filter(is_active=True)
                            .values_list('tenant_name', flat=True).distinct().order_by('tenant_name'))
     return render(request,'landload/expense.html',{
         'dues':dues, 'search_field':True, 'is_expence':True, 'symbol':currency_symbol,
@@ -2203,7 +2196,7 @@ def expense(request):
 
 @login_required(login_url='/')
 def expense_add(request):
-    property = Property.objects.filter(landload=request.user,is_active=True)
+    property = Property.objects.filter(is_active=True)
     form = ExpensesForm(landlord=request.user)
     if request.method == "POST":
         form = ExpensesForm(request.POST, request.FILES, landlord=request.user)
@@ -2240,8 +2233,8 @@ def expense_add(request):
 
 @login_required(login_url='/')
 def expense_view(request,id):
-    property = Property.objects.filter(landload=request.user,is_active=True)
-    property_obj = get_object_or_404(Expenses, custom_id=id, landload=request.user)
+    property = Property.objects.filter(is_active=True)
+    property_obj = get_object_or_404(Expenses, custom_id=id)
     form = ExpensesReadOnlyForm(instance=property_obj, landlord=request.user)
     rooms=Rooms.objects.filter(property=property_obj.property)
     return render(request, 'landload/add_expense.html', {
@@ -2303,9 +2296,7 @@ def deactivate_expense(request,id):
 @login_required(login_url='/')
 def expenses_list(request):
     data = []
-    expenses = Expenses.objects.filter(
-        landload=request.user, is_active=True
-    )
+    expenses = Expenses.objects.filter(is_active=True)
     start_date = parse_date(request.GET.get('start_date', ''))
     end_date = parse_date(request.GET.get('end_date', ''))
     if start_date:
@@ -2343,13 +2334,13 @@ def expenses_list(request):
 
 @login_required(login_url='/')
 def deposit(request):
-    deposits = Deposit.objects.filter(landload=request.user, is_active=True).select_related(
+    deposits = Deposit.objects.filter(is_active=True).select_related(
         'tenant__user', 'property', 'room'
     ).order_by('-payment_date', '-id')
-    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
-    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_count')
+    properties = Property.objects.filter(is_active=True).order_by('property_name')
+    rooms = Rooms.objects.select_related('property').order_by('room_count')
     tenants = Tenant.objects.filter(
-        landload=request.user, deposit_records__is_active=True
+        deposit_records__is_active=True
     ).select_related('user').distinct().order_by('user__first_name', 'user__last_name')
     landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
     currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''
@@ -2361,7 +2352,8 @@ def deposit(request):
 
 @login_required(login_url='/')
 def deposit_add(request):
-    form = DepositForm(request.POST or None, request.FILES or None, landlord=request.user)
+    initial = {'payment_date': localdate(), 'reminder_date': localdate()} if request.method == 'GET' else None
+    form = DepositForm(request.POST or None, request.FILES or None, landlord=request.user, initial=initial)
     if request.method == 'POST' and form.is_valid():
         obj = form.save(commit=False)
         obj.landload = request.user
@@ -2391,10 +2383,10 @@ def deposit_add(request):
 
 @login_required(login_url='/')
 def deposit_view(request, pk):
-    obj = get_object_or_404(Deposit, pk=pk, landload=request.user, is_active=True)
+    obj = get_object_or_404(Deposit, pk=pk, is_active=True)
     form = DepositReadOnlyForm(instance=obj, landlord=request.user)
     return render(request, 'landload/add_deposit.html', {
-        'form': form, 'property': Property.objects.filter(landload=request.user, is_active=True),
+        'form': form, 'property': Property.objects.filter(is_active=True),
         'rooms': form.fields['room'].queryset, 'deposit_obj': obj,
         'selected_property_id': obj.property_id, 'selected_room_id': obj.room_id,
         'selected_tenant_id': obj.tenant_id,
@@ -2404,7 +2396,7 @@ def deposit_view(request, pk):
 
 @login_required(login_url='/')
 def deposit_update(request, pk):
-    obj = get_object_or_404(Deposit, pk=pk, landload=request.user, is_active=True)
+    obj = get_object_or_404(Deposit, pk=pk, is_active=True)
     form = DepositForm(request.POST or None, request.FILES or None, instance=obj, landlord=request.user)
     if request.method == 'POST' and form.is_valid():
         updated = form.save(commit=False)
@@ -2494,13 +2486,13 @@ def deposit_send_message(request, pk):
 
 @login_required(login_url='/')
 def discount(request):
-    discounts = Discount.objects.filter(landload=request.user, is_active=True).select_related(
+    discounts = Discount.objects.filter(is_active=True).select_related(
         'tenant__user', 'property', 'room'
     ).order_by('-date', '-id')
-    properties = Property.objects.filter(landload=request.user, is_active=True).order_by('property_name')
-    rooms = Rooms.objects.filter(property__landload=request.user).select_related('property').order_by('room_count')
+    properties = Property.objects.filter(is_active=True).order_by('property_name')
+    rooms = Rooms.objects.select_related('property').order_by('room_count')
     tenants = Tenant.objects.filter(
-        landload=request.user, discount_records__is_active=True
+        discount_records__is_active=True
     ).select_related('user').distinct().order_by('user__first_name', 'user__last_name')
     landlord_profile = LandlordProfile.objects.filter(landlord=request.user).first()
     currency_symbol = get_symbol(landlord_profile.currency) if landlord_profile and landlord_profile.currency else ''

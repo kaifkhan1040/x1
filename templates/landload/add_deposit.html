@@ -82,7 +82,7 @@
               <div class="col-md-6"><label class="form-label" for="id_evidence">Evidence</label>{{ form.evidence }}{% for error in form.evidence.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
               {% if deposit_obj.evidence %}<a class="d-inline-block mt-1" href="{{ deposit_obj.evidence.url }}" target="_blank" rel="noopener">View current evidence</a>{% endif %}
               </div>
-            <div class="col-md-6"><label class="form-label" for="id_notes">Notes</label>{{ form.notes }}{% for error in form.notes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+            <div class="col-md-12"><label class="form-label" for="id_notes">Notes</label>{{ form.notes }}{% for error in form.notes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
             </div>
 
             <div class="d-flex flex-sm-row flex-column mt-2">

@@ -340,6 +340,19 @@
 
     <!-- END: Page Vendor JS-->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    {% if messages %}
+      <script>
+        (() => {
+          {% for message in messages %}
+            Swal.fire({
+              title: "{% if 'error' in message.tags %}Order not saved{% elif 'success' in message.tags %}Saved{% else %}Notification{% endif %}",
+              text: "{{ message|escapejs }}",
+              icon: "{% if 'error' in message.tags %}error{% elif 'success' in message.tags %}success{% else %}info{% endif %}"
+            });
+          {% endfor %}
+        })();
+      </script>
+    {% endif %}
 
     <!-- BEGIN: Theme JS-->
     <!-- <script src="{% static 'app-assets/js/core/app-menu.js' %}"></script>

@@ -68,7 +68,7 @@ $(function () {
         {
     targets: 3,  // ID column
     render: function (data, type, full, meta) {
-      return `<a href="/landlord/listing-dashboard/${data}/" class="text-primary">${data}</a>`;
+      return `<a href="/landlord/listing-view/${data}/" class="text-primary">${data}</a>`;
     }
   },
 

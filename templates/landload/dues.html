@@ -88,6 +88,7 @@
 {% endblock content %}
 
 {% block scriptjs %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const table = document.getElementById('dues-table');
@@ -151,16 +152,31 @@ document.addEventListener('DOMContentLoaded', function () {
     else { const error=document.getElementById('dues-message-error'); error.textContent=result.error || 'Message could not be sent.'; error.classList.remove('d-none'); }
   });
   document.querySelectorAll('.dues-loss-button').forEach(button => button.addEventListener('click', async function () {
-    if (!window.confirm('Mark all current outstanding dues for ' + this.dataset.tenant + ' as a loss?')) return;
+    const confirmation = await Swal.fire({
+      title: 'Mark dues as loss?',
+      text: 'Mark all current outstanding dues for ' + this.dataset.tenant + ' as a loss?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, mark as loss',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#7367f0',
+      cancelButtonColor: '#6c757d',
+      background: '#1e1e1e',
+      color: '#ffffff'
+    });
+    if (!confirmation.isConfirmed) return;
     const token = document.querySelector('#dues-message-form [name=csrfmiddlewaretoken]').value;
     const response = await fetch(this.dataset.messageUrl, {method:'POST', headers:{'X-CSRFToken':token, 'X-Requested-With':'XMLHttpRequest'}});
     const result = await response.json();
-    if (!result.success) { alert(result.error || 'Could not mark these dues as a loss.'); return; }
+    if (!result.success) {
+      await Swal.fire({title: 'Could not mark dues as loss', text: result.error || 'Could not mark these dues as a loss.', icon: 'error', confirmButtonColor: '#7367f0', background: '#1e1e1e', color: '#ffffff'});
+      return;
+    }
     const row = this.closest('tr');
     row.dataset.writtenOff = '1';
     row.remove();
     applyFilters();
-    alert(result.message);
+    await Swal.fire({title: 'Marked as loss', text: result.message, icon: 'success', confirmButtonColor: '#7367f0', background: '#1e1e1e', color: '#ffffff'});
   }));
   applyFilters();
 });

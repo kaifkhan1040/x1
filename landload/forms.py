@@ -6,6 +6,7 @@ from django.forms import ModelForm, TextInput, EmailInput, CharField, PasswordIn
 from .models import Property,Rooms,Tenant,Payment,FinancialBreakdown,Expenses,Deposit,Discount,AddressHistory,EmailSettings,LandlordProfile
 from django.forms.widgets import FileInput
 from django.core.validators import FileExtensionValidator
+from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_date
 import json
 import calendar
@@ -37,6 +38,17 @@ class PropertyForm(ModelForm):
 
     def clean_property_status(self):
         return self.cleaned_data.get('property_status') or getattr(self.instance, 'property_status', 'Active')
+
+    def clean_display_order(self):
+        display_order = self.cleaned_data.get('display_order')
+        if not display_order or display_order < 1:
+            raise ValidationError('Enter a positive display order.')
+        existing = Property.objects.filter(display_order=display_order)
+        if self.instance.pk:
+            existing = existing.exclude(pk=self.instance.pk)
+        if existing.exists():
+            raise ValidationError('This display order is already used by another property.')
+        return display_order
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -324,7 +336,7 @@ class ExpensesForm(ModelForm):
         self.landlord = landlord
         super().__init__(*args, **kwargs)
         self.fields['room'].required = False
-        self.fields['property'].queryset = Property.objects.filter(landload=landlord, is_active=True) if landlord else Property.objects.none()
+        self.fields['property'].queryset = Property.objects.filter(is_active=True) if landlord else Property.objects.none()
         if self.instance.pk and self.instance.payment_type not in dict(self.fields['payment_type'].choices):
             self.fields['payment_type'].choices = list(self.fields['payment_type'].choices) + [(self.instance.payment_type, self.instance.payment_type)]
         self.fields['tenant_name'].choices = [('', 'Select tenant (optional)')]
@@ -369,22 +381,23 @@ class DepositForm(ModelForm):
         self.fields['tenant'].widget.attrs.update({'class': 'form-select select', 'id': 'deposit-tenant'})
         self.fields['payment_mode'].widget.attrs['class'] = 'form-select'
         self.fields['adjustment_status'].widget.attrs['class'] = 'form-select'
-        self.fields['payment_date'].widget.attrs['type'] = 'date'
+        self.fields['payment_date'].widget.input_type = 'date'
         self.fields['refunded_on'].widget.attrs['type'] = 'date'
-        self.fields['reminder_date'].widget.attrs.update({'type': 'date', 'aria-label': 'Set reminder date'})
+        self.fields['reminder_date'].widget.input_type = 'date'
+        self.fields['reminder_date'].widget.attrs['aria-label'] = 'Set reminder date'
         self.fields['amount'].widget.attrs.update({'min': '0.01', 'step': '0.01'})
         self.fields['property'].queryset = Property.objects.filter(
-            landload=self.landlord, is_active=True
+             is_active=True
         ) if self.landlord else Property.objects.none()
 
         property_id = self.data.get('property') or getattr(self.instance, 'property_id', None)
         room_id = self.data.get('room') or getattr(self.instance, 'room_id', None)
         self.fields['room'].queryset = Rooms.objects.filter(
-            property_id=property_id, property__landload=self.landlord, property__is_active=True
+            property_id=property_id, property__is_active=True
         ).order_by('room_code') if self.landlord and property_id else Rooms.objects.none()
         self.fields['room'].label_from_instance = lambda room: room.room_code
         self.fields['tenant'].queryset = Tenant.objects.filter(
-            landload=self.landlord, property_id=property_id, room_id=room_id,
+            property_id=property_id, room_id=room_id,
             is_active=True, tenant_status='Active'
         ).select_related('user').order_by('user__first_name', 'user__last_name') if self.landlord and property_id and room_id else Tenant.objects.none()
         self.fields['tenant'].label_from_instance = lambda tenant: (
@@ -400,8 +413,6 @@ class DepositForm(ModelForm):
         property_obj = cleaned_data.get('property')
         room = cleaned_data.get('room')
         tenant = cleaned_data.get('tenant')
-        if property_obj and self.landlord and property_obj.landload_id != self.landlord.id:
-            self.add_error('property', 'Choose one of your properties.')
         if property_obj and room and room.property_id != property_obj.id:
             self.add_error('room', 'Choose a room in the selected property.')
         if tenant and (not property_obj or not room or tenant.property_id != property_obj.id or tenant.room_id != room.id):
@@ -440,7 +451,7 @@ class DiscountForm(ModelForm):
     def __init__(self, *args, **kwargs):
         self.landlord = kwargs.pop('landlord', None)
         super().__init__(*args, **kwargs)
-        self.fields['property'].widget.attrs.update({'class': 'form-select select2'})
+        self.fields['property'].widget.attrs.update({'class': 'form-select select'})
         self.fields['room'].widget.attrs.update({'class': 'form-select'})
         self.fields['tenant'].widget.attrs.update({'class': 'form-select', 'id': 'discount-tenant'})
         self.fields['discount_type'].widget.attrs.update({'class': 'form-select'})
@@ -450,7 +461,7 @@ class DiscountForm(ModelForm):
         property_id = self.data.get('property') or self.initial.get('property') or getattr(self.instance, 'property_id', None)
         room_id = self.data.get('room') or self.initial.get('room') or getattr(self.instance, 'room_id', None)
         self.fields['property'].queryset = Property.objects.filter(
-            landload=self.landlord, is_active=True
+            is_active=True
         ) if self.landlord else Property.objects.none()
         self.fields['room'].queryset = Rooms.objects.filter(
             property_id=property_id, property__landload=self.landlord, property__is_active=True
@@ -546,9 +557,9 @@ class ManagerTenantForm(forms.Form):
         self.tenant_instance = kwargs.pop('tenant_instance', None)
         super().__init__(*args, **kwargs)
         self.landlord = landlord
-        property_queryset = Property.objects.filter(landload=landlord, is_active=True)
+        property_queryset = Property.objects.filter(is_active=True)
         if self.tenant_instance and self.tenant_instance.property_id:
-            property_queryset = property_queryset | Property.objects.filter(pk=self.tenant_instance.property_id, landload=landlord)
+            property_queryset = property_queryset | Property.objects.filter(pk=self.tenant_instance.property_id)
         self.fields['property'].queryset = property_queryset.order_by('property_name')
         property_id = self.data.get('property') or self.initial.get('property')
         available_rooms = Rooms.objects.filter(property__landload=landlord, property__is_active=True).exclude(tenant__is_active=True)

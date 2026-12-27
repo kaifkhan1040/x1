@@ -60,8 +60,8 @@ $(function () {
   const selectedTenant = '{{ selected_tenant_id|default:"" }}';
   if ($.fn.select2) $('.select2').select2({width:'100%'});
 
-  function tenantState(available) {
-    $('#tenant-unavailable').toggleClass('d-none', available);
+  function tenantState(available, showWarning = !available) {
+    $('#tenant-unavailable').toggleClass('d-none', available || !showWarning);
     $('#apply-discount').prop('disabled', !available);
   }
   function loadTenants(propertyId, roomId, tenantId) {
@@ -70,7 +70,7 @@ $(function () {
       if (String(propertySelect.val()) !== String(propertyId) || String(roomSelect.val()) !== String(roomId)) return;
       if (!response.tenants.length) {
         tenantSelect.html('<option value="">Tenant not available</option>').prop('disabled', true).trigger('change');
-        tenantState(false);
+        tenantState(false, true);
         return;
       }
       let options = '<option value="">Select tenant</option>';
@@ -81,12 +81,12 @@ $(function () {
       tenantState(true);
     }).fail(function () {
       tenantSelect.html('<option value="">Unable to load tenants</option>').prop('disabled', true);
-      tenantState(false);
+      tenantState(false, false);
     });
   }
   function loadRooms(propertyId, roomId, tenantId) {
     tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true);
-    tenantState(false);
+    tenantState(false, false);
     if (!propertyId) {
       roomSelect.html('<option value="">Select property first</option>').prop('disabled', true);
       return;
@@ -105,10 +105,10 @@ $(function () {
   propertySelect.on('change', function () { loadRooms(this.value, '', ''); });
   roomSelect.on('change', function () {
     if (this.value) loadTenants(propertySelect.val(), this.value, '');
-    else { tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true); tenantState(false); }
+    else { tenantSelect.html('<option value="">Select room first</option>').prop('disabled', true); tenantState(false, false); }
   });
   if (propertySelect.val()) loadRooms(propertySelect.val(), selectedRoom, selectedTenant);
-  else tenantState(false);
+  else tenantState(false, false);
 
   function updateRecurringFields() {
     const recurring = $('#id_discount_type').val() === 'Recurring';

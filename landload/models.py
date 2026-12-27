@@ -43,9 +43,9 @@ class Property(models.Model):
     
     def save(self, *args, **kwargs):
         if not self.pk and not self.display_order and self.landload_id:
-            current_max_order = Property.objects.filter(
-                landload_id=self.landload_id
-            ).aggregate(max_order=models.Max('display_order'))['max_order'] or 0
+            current_max_order = Property.objects.aggregate(
+                max_order=models.Max('display_order')
+            )['max_order'] or 0
             self.display_order = current_max_order + 1
         if not self.custom_id:
             with transaction.atomic():
