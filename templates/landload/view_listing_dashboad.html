@@ -187,7 +187,7 @@
                
                 
                    <!-- Generated Leads -->
-                    <div class="col-12 col-sm-6 col-xxl-3">
+                    {% comment %} <div class="col-12 col-sm-6 col-xxl-3">
                       <div class="card card-border-shadow-primary listing-summary-card occupancy-card h-100">
                         <div class="card-body">
                           <div class="d-flex align-items-center mb-0">
@@ -214,7 +214,7 @@
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </div> {% endcomment %}
                     <div class="col-12 col-sm-6 col-xxl-3">
                       <div class="card card-border-shadow-success listing-summary-card h-100">
                         <div class="card-body">
@@ -477,12 +477,19 @@
                       </ul>
                       <div class="tab-content p-0 ms-0 ms-sm-2">
                         <div class="tab-pane fade show active" id="navs-orders-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total profit for selected year: <strong id="yearlyProfitTotal">{{symbol|safe}}0.00</strong></div>
+
                           <div id="earningReportsTabsOrders"></div>
                         </div>
                         <div class="tab-pane fade" id="navs-sales-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total loss for selected year: <strong id="yearlyLossTotal">{{symbol|safe}}0.00</strong></div>
+
                           <div id="earningReportsTabsSales"></div>
                         </div>
                         <div class="tab-pane fade" id="navs-profit-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total income for selected year: <strong id="yearlyIncomeTotal1">{{symbol|safe}}0.00</strong></div>
+                          <div class="text-body-secondary small mb-2">Total expense for selected year: <strong id="yearlyExpenseTotal1">{{symbol|safe}}0.00</strong></div>
+
                           <div id="earningReportsTabsProfit"></div>
                         </div>
                         <div class="tab-pane fade" id="navs-income-id" role="tabpanel">
@@ -536,7 +543,8 @@
                           {% for i in payment %}
                           <tr>
                             <td class="pt-5">
-                              <small class="text-body text-nowrap">{{i.paid_date|safe}}</small>
+                                                            <small class="text-body">{{ i.paid_date|date:"d-M" }}</small>
+
                               
                             </td>
                             <td class="pt-5">
@@ -605,7 +613,8 @@
                           {% for i in expense %}
                           <tr>
                             <td class="pt-5">
-                              <small class="text-body text-nowrap">{{i.paid_date|safe}}</small>
+                              <small class="text-body">{{ i.paid_date|date:"d-M" }}</small>
+
                               
                             </td>
                             <td class="pt-5">
@@ -895,9 +904,18 @@
   }
   const incomeValues = earningReportsChart['earning'][0]['chart_data'];
   const expenseValues = earningReportsChart['expenses'][0]['chart_data'].map(value => Math.abs(value));
+  const profitValues = earningReportsChart['profit'][0]['chart_data'];
+  const lossValues = earningReportsChart['loss'][0]['chart_data'];
   const currencySymbol = '{{ symbol|escapejs }}';
+  const formatYearTotal = values => currencySymbol + Number(
+    values.reduce((sum, value) => sum + Number(value || 0), 0)
+  ).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('yearlyIncomeTotal1').textContent = currencySymbol + Number(incomeValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
   document.getElementById('yearlyIncomeTotal').textContent = currencySymbol + Number(incomeValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('yearlyExpenseTotal1').textContent = currencySymbol + Number(expenseValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
   document.getElementById('yearlyExpenseTotal').textContent = currencySymbol + Number(expenseValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('yearlyProfitTotal').textContent = formatYearTotal(profitValues);
+  document.getElementById('yearlyLossTotal').textContent = formatYearTotal(lossValues);
   const incomeChartElement = document.querySelector('#earningReportsTabsIncome');
   if (incomeChartElement) {
     if (earningReportsTabsIncome instanceof ApexCharts) earningReportsTabsIncome.destroy();

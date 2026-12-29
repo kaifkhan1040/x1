@@ -36,6 +36,13 @@ class PropertyForm(ModelForm):
 ]
         # self.fields['rental_type'].widget.attrs.update({'class': 'form-control valid'})
 
+    def clean_property_name(self):
+        return self.cleaned_data['property_name'].strip().title()
+
+    def clean_postcode(self):
+        postcode = self.cleaned_data['postcode']
+        return ''.join(postcode.split()).upper()
+
     def clean_property_status(self):
         return self.cleaned_data.get('property_status') or getattr(self.instance, 'property_status', 'Active')
 

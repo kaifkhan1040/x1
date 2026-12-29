@@ -34,26 +34,11 @@ document.addEventListener('DOMContentLoaded', function (e) {
   if (dt_basic_table) {
     const currencySymbol = dt_basic_table.dataset.currencySymbol || '';
     const renderCurrency = function (data, type) {
-      if (type !== 'display') return data;
+      if (type !== 'display' && type !== 'export') return data;
       if (data === null || data === undefined || data === '') return `${currencySymbol}0.00`;
       const amount = Number(data);
       return Number.isFinite(amount) ? `${currencySymbol}${amount.toFixed(2)}` : data;
     };
-    const formatExportAmount = function (value, columnIndex) {
-      if (![5, 6, 7, 9].includes(columnIndex)) return null;
-      let text = value && typeof value === 'object'
-        ? (value.textContent || value.innerText || '')
-        : String(value ?? '');
-      if (text.includes('<')) {
-        const parser = new DOMParser();
-        text = parser.parseFromString(text, 'text/html').body.textContent || '';
-      }
-      text = text.trim();
-      if (!text) return `${currencySymbol}0.00`;
-      const amount = Number(text.replace(/[£$€,\s]/g, ''));
-      return Number.isFinite(amount) ? `${currencySymbol}${amount.toFixed(2)}` : `${currencySymbol}0.00`;
-    };
-
     // Register the bundled virtual file system before PDF export is used.
     if (window.pdfMake && window.pdfFonts && !window.pdfMake.vfs) {
       window.pdfMake.vfs = window.pdfFonts.pdfMake?.vfs || window.pdfFonts.vfs || window.pdfFonts;
@@ -74,6 +59,18 @@ document.addEventListener('DOMContentLoaded', function (e) {
     filterHost.className = 'listing-filter-host';
     dt_basic = new DataTable(dt_basic_table, {
       drawCallback: function () {
+        const searchInput = document.querySelector('.dt-search input');
+        if (searchInput) {
+          searchInput.setAttribute('placeholder', 'Search listings');
+          searchInput.setAttribute('aria-label', 'Search by Post code or Property name');
+          searchInput.setAttribute('data-bs-toggle', 'tooltip');
+          searchInput.setAttribute('data-bs-placement', 'top');
+          searchInput.setAttribute('data-bs-custom-class', 'tooltip-primary');
+          searchInput.setAttribute('data-bs-title', 'Search by Post code or Property name');
+          if (window.bootstrap?.Tooltip) {
+            window.bootstrap.Tooltip.getOrCreateInstance(searchInput);
+          }
+        }
         if (!window.bootstrap?.Tooltip) return;
         this.api().rows({ page: 'current' }).nodes().toArray().forEach(row => {
           row.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(element => {
@@ -95,8 +92,20 @@ document.addEventListener('DOMContentLoaded', function (e) {
         { data: 'responsive_id', visible: false }, // 1
           // { data: null, defaultContent: '', orderable: false }, // 2 checkbox
           { data: 'sr', visible: false }, // Keep Sr available for exports, hide it in the table.
-          { data: 'id' },
-          { data: 'postcode' },
+          { data: 'id', visible: false },
+          {
+            data: 'postcode',
+            render: function (data, type, row) {
+              const postcode = String(data ?? '');
+              if (type !== 'display') return postcode;
+
+              const link = document.createElement('a');
+              link.href = `/landlord/listing-dashboard/${encodeURIComponent(String(row.id ?? ''))}/`;
+              link.className = 'link-primary fw-medium text-nowrap';
+              link.textContent = postcode;
+              return link.outerHTML;
+            }
+          },
           {
             data: 'name',
             render: function (data, type) {
@@ -173,13 +182,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
         {
           targets: 2,
           searchable: true
-        },
-        {
-          // Avatar image/badge, Name and post
-         targets: 2,  // ID column
-    render: function (data, type, full, meta) {
-      return `<a href="/landlord/listing-dashboard/${data}/" class="text-primary">${data}</a>`;
-    }
         },
         {
           responsivePriority: 1,
@@ -271,49 +273,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       className: 'dropdown-item',
                       title: getExportFilename,
                       exportOptions: {
-        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                        orthogonal: 'export',
-                        format: {
-                          body: function (inner, coldex, rowdex) {
-                              if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
-                              const amount = formatExportAmount(inner, rowdex);
-                              if (amount !== null) return amount;
-                            // DataTables may pass a DOM node instead of an HTML string.
-                            const value = inner && typeof inner === 'object'
-                              ? (inner.outerHTML || inner.textContent || '')
-                              : String(inner ?? '');
-                            if (value.length <= 0) return value;
-
-                            // Check if inner is HTML content
-                            if (value.indexOf('<') > -1) {
-                              const parser = new DOMParser();
-                              const doc = parser.parseFromString(value, 'text/html');
-
-                              // Get all text content
-                              let text = '';
-
-                              // Handle specific elements
-                              const userNameElements = doc.querySelectorAll('.user-name');
-                              if (userNameElements.length > 0) {
-                                userNameElements.forEach(el => {
-                                  // Get text from nested structure
-                                  const nameText =
-                                    el.querySelector('.fw-medium')?.textContent ||
-                                    el.querySelector('.d-block')?.textContent ||
-                                    el.textContent;
-                                  text += nameText.trim() + ' ';
-                                });
-                              } else {
-                                // Get regular text content
-                                text = doc.body.textContent || doc.body.innerText;
-                              }
-
-                              return text.trim();
-                            }
-
-                            return value;
-                          }
-                        }
+        columns: [1, 3, 4, 5, 6, 7, 8, 9, 10],
+                        orthogonal: 'export'
                       },
                       customize: function (win) {
                         win.document.body.style.color = config.colors.headingColor;
@@ -333,40 +294,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       filename: getExportFilename,
                       bom: true,
                       exportOptions: {
-                        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                        orthogonal: 'export',
-                        format: {
-                          body: function (inner, coldex, rowdex) {
-                            if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
-                            const amount = formatExportAmount(inner, rowdex);
-                            if (amount !== null) return amount;
-                            if (inner.length <= 0) return inner;
-
-                            // Parse HTML content
-                            const parser = new DOMParser();
-                            const doc = parser.parseFromString(inner, 'text/html');
-
-                            let text = '';
-
-                            // Handle user-name elements specifically
-                            const userNameElements = doc.querySelectorAll('.user-name');
-                            if (userNameElements.length > 0) {
-                              userNameElements.forEach(el => {
-                                // Get text from nested structure - try different selectors
-                                const nameText =
-                                  el.querySelector('.fw-medium')?.textContent ||
-                                  el.querySelector('.d-block')?.textContent ||
-                                  el.textContent;
-                                text += nameText.trim() + ' ';
-                              });
-                            } else {
-                              // Handle other elements (status, role, etc)
-                              text = doc.body.textContent || doc.body.innerText;
-                            }
-
-                            return text.trim();
-                          }
-                        }
+                        columns: [1, 3, 4, 5, 6, 7, 8, 9, 10],
+                        orthogonal: 'export'
                       }
                     },
                     
@@ -377,40 +306,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       filename: getExportFilename,
                       title: getExportFilename,
                       exportOptions: {
-                        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                        orthogonal: 'export',
-                        format: {
-                          body: function (inner, coldex, rowdex) {
-                            if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
-                            const amount = formatExportAmount(inner, rowdex);
-                            if (amount !== null) return amount;
-                            if (inner.length <= 0) return inner;
-
-                            // Parse HTML content
-                            const parser = new DOMParser();
-                            const doc = parser.parseFromString(inner, 'text/html');
-
-                            let text = '';
-
-                            // Handle user-name elements specifically
-                            const userNameElements = doc.querySelectorAll('.user-name');
-                            if (userNameElements.length > 0) {
-                              userNameElements.forEach(el => {
-                                // Get text from nested structure - try different selectors
-                                const nameText =
-                                  el.querySelector('.fw-medium')?.textContent ||
-                                  el.querySelector('.d-block')?.textContent ||
-                                  el.textContent;
-                                text += nameText.trim() + ' ';
-                              });
-                            } else {
-                              // Handle other elements (status, role, etc)
-                              text = doc.body.textContent || doc.body.innerText;
-                            }
-
-                            return text.trim();
-                          }
-                        }
+                        columns: [1, 3, 4, 5, 6, 7, 8, 9, 10],
+                        orthogonal: 'export'
                       }
                     },
                     {
@@ -418,40 +315,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
                       text: `<i class="icon-base ti tabler-copy me-1"></i>Copy`,
                       className: 'dropdown-item',
                       exportOptions: {
-                        columns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                        orthogonal: 'export',
-                        format: {
-                          body: function (inner, coldex, rowdex) {
-                            if (coldex === 4) return dt_basic.cell(rowdex, coldex).data() ?? inner;
-                            const amount = formatExportAmount(inner, rowdex);
-                            if (amount !== null) return amount;
-                            if (inner.length <= 0) return inner;
-
-                            // Parse HTML content
-                            const parser = new DOMParser();
-                            const doc = parser.parseFromString(inner, 'text/html');
-
-                            let text = '';
-
-                            // Handle user-name elements specifically
-                            const userNameElements = doc.querySelectorAll('.user-name');
-                            if (userNameElements.length > 0) {
-                              userNameElements.forEach(el => {
-                                // Get text from nested structure - try different selectors
-                                const nameText =
-                                  el.querySelector('.fw-medium')?.textContent ||
-                                  el.querySelector('.d-block')?.textContent ||
-                                  el.textContent;
-                                text += nameText.trim() + ' ';
-                              });
-                            } else {
-                              // Handle other elements (status, role, etc)
-                              text = doc.body.textContent || doc.body.innerText;
-                            }
-
-                            return text.trim();
-                          }
-                        }
+                        columns: [1, 3, 4, 5, 6, 7, 8, 9, 10],
+                        orthogonal: 'export'
                       }
                     }
                   ]
@@ -469,7 +334,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
         },
         topEnd: {
           search: {
-            placeholder: 'Search by ID, Post code, or Property name'
+            placeholder: 'Search listings'
           }
         },
         bottomStart: {

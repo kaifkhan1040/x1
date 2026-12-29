@@ -42,6 +42,8 @@ class Property(models.Model):
         return f"{self.property_name} - {self.landlord_name}"
     
     def save(self, *args, **kwargs):
+        self.property_name = self.property_name.strip().title()
+        self.postcode = ''.join(self.postcode.split()).upper()
         if not self.pk and not self.display_order and self.landload_id:
             current_max_order = Property.objects.aggregate(
                 max_order=models.Max('display_order')

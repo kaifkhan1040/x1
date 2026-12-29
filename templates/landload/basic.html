@@ -70,16 +70,25 @@
       .sidebar-brand-image {
         width: 184px;
         height: 56px;
+        padding: 4px 6px;
         object-fit: contain;
-        object-position: left center;
+        object-position: center;
+        box-sizing: border-box;
+        background-color: #2f3349;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 7px;
       }
       .sidebar-brand-mark {
         display: none;
-        width: 32px;
-        height: 18px;
-        object-fit: cover;
-        object-position: top center;
-        border-radius: 4px;
+        width: 36px;
+        height: 34px;
+        padding: 3px;
+        object-fit: contain;
+        object-position: center;
+        box-sizing: border-box;
+        background-color: #2f3349;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 7px;
       }
       @media (min-width: 1200px) {
         .layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .sidebar-brand-image,
@@ -100,8 +109,8 @@
         <aside id="layout-menu" class="layout-menu menu-vertical menu">
           <div class="app-brand demo">
             <a href="index.html" class="app-brand-link">
-              <img class="sidebar-brand-image" src="{% static 'app-assets/images/logo/rozario-logo.jpeg' %}" alt="Rozario Accommodation" />
-              <img class="sidebar-brand-mark" src="{% static 'app-assets/images/logo/rozario-logo.jpeg' %}" alt="Rozario" />
+              <img class="sidebar-brand-image" src="{% static 'app-assets/images/logo/logo1_transparent.png' %}" alt="Rozario Accommodation" />
+              <img class="sidebar-brand-mark" src="{% static 'app-assets/images/logo/smalllogo_transparent.png' %}" alt="Rozario" />
               {% comment %}<span class="app-brand-logo demo">
                 {% comment %} <span class="text-primary">
                   <svg width="32" height="22" viewBox="0 0 32 22" fill="none" xmlns="http://www.w3.org/2000/svg">

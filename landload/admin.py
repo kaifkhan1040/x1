@@ -1,7 +1,7 @@
 from django.contrib import admin
 from .models import Rooms,Property,Tenant,TenentProfileVerify,Payment,Country,\
     FinancialBreakdown,FinancialOtherModel,PropertyImage,AddressHistory,DocumentOthers,professionHistory,\
-    EmailSettings,LandlordProfile,LandloadDoucment,Deposit
+    EmailSettings,LandlordProfile,LandloadDoucment,Deposit,Expenses
 # Register your models here.
 admin.site.register(Rooms)
 admin.site.register(Property)
@@ -23,4 +23,5 @@ admin.site.register(EmailSettings)
 admin.site.register(LandlordProfile)
 admin.site.register(LandloadDoucment)
 admin.site.register(Deposit)
+admin.site.register(Expenses)
 # admin.site.register(LandloadDoucment)

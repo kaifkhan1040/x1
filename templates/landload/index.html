@@ -6,6 +6,21 @@
       .dashboard-period-filter select { height: 2.5rem; }
       .dashboard-period-filter select:first-child { width: 5.25rem; }
       .dashboard-period-filter select:nth-child(2) { width: 6.25rem; }
+      @media (min-width: 1200px) {
+        .dashboard-transaction-table-wrap { overflow-x: hidden; }
+        .dashboard-transaction-table { width: 100%; table-layout: fixed; }
+        .dashboard-transaction-table th,
+        .dashboard-transaction-table td {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .dashboard-transaction-table th:nth-child(1) { width: 15%; }
+        .dashboard-transaction-table th:nth-child(2) { width: 19%; }
+        .dashboard-transaction-table th:nth-child(3) { width: 17%; }
+        .dashboard-transaction-table th:nth-child(4) { width: 16%; }
+        .dashboard-transaction-table th:nth-child(5) { width: 13%; }
+        .dashboard-transaction-table th:nth-child(6) { width: 20%; }
+      }
     </style>
 {% endblock style %}
 {% block content %}
@@ -268,7 +283,7 @@
                             aria-controls="navs-orders-id"
                             aria-selected="true">
                             <div class="badge bg-label-secondary rounded p-2">
-                              <i class="icon-base ti tabler-shopping-cart icon-md"></i>
+                              <i class="icon-base ti tabler-chart-line icon-md"></i>
                             </div>
                             <h6 class="tab-widget-title mb-0 mt-2">Profit</h6>
                           </a>
@@ -283,7 +298,7 @@
                             aria-controls="navs-sales-id"
                             aria-selected="false">
                             <div class="badge bg-label-secondary rounded p-2">
-                              <i class="icon-base ti tabler-chart-bar-popular icon-md"></i>
+                              <i class="icon-base ti tabler-trending-down icon-md"></i>
                             </div>
                             <h6 class="tab-widget-title mb-0 mt-2">Loss</h6>
                           </a>
@@ -298,7 +313,7 @@
                             aria-controls="navs-profit-id"
                             aria-selected="false">
                             <div class="badge bg-label-secondary rounded p-2">
-                              <i class="icon-base ti tabler-currency-dollar icon-md"></i>
+                              <i class="icon-base ti tabler-arrows-exchange icon-md"></i>
                             </div>
                             <h6 class="tab-widget-title mb-0 mt-2">Income vs<br> Expenses</h6>
                           </a>
@@ -313,7 +328,7 @@
                             aria-controls="navs-income-id"
                             aria-selected="false">
                             <div class="badge bg-label-secondary rounded p-2">
-                              <i class="icon-base ti tabler-chart-pie-2 icon-md"></i>
+                              <i class="icon-base ti tabler-arrow-up-right icon-md"></i>
                             </div>
                             <h6 class="tab-widget-title mb-0 mt-2">Income</h6>
                           </a>
@@ -328,7 +343,7 @@
                             aria-controls="navs-expense-id"
                             aria-selected="false">
                             <div class="badge bg-label-secondary rounded p-2">
-                               <i class="icon-base ti tabler-file-invoice icon-md"></i>
+                               <i class="icon-base ti tabler-arrow-down-left icon-md"></i>
                             </div>
                             <h6 class="tab-widget-title mb-0 mt-2">Expense</h6>
                           </a>
@@ -336,12 +351,17 @@
                       </ul>
                       <div class="tab-content p-0 ms-0 ms-sm-2">
                         <div class="tab-pane fade show active" id="navs-orders-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total profit for selected year: <strong id="yearlyProfitTotal">{{symbol|safe}}0.00</strong></div>
                           <div id="earningReportsTabsOrders"></div>
                         </div>
                         <div class="tab-pane fade" id="navs-sales-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total loss for selected year: <strong id="yearlyLossTotal">{{symbol|safe}}0.00</strong></div>
                           <div id="earningReportsTabsSales"></div>
                         </div>
                         <div class="tab-pane fade" id="navs-profit-id" role="tabpanel">
+                          <div class="text-body-secondary small mb-2">Total income for selected year: <strong id="yearlyIncomeTotal1">{{symbol|safe}}0.00</strong></div>
+                          <div class="text-body-secondary small mb-2">Total expense for selected year: <strong id="yearlyExpenseTotal1">{{symbol|safe}}0.00</strong></div>
+
                           <div id="earningReportsTabsProfit"></div>
                         </div>
                         <div class="tab-pane fade" id="navs-income-id" role="tabpanel">
@@ -471,8 +491,8 @@
                         </div> {% endcomment %}
                       </div>
                     </div>
-                    <div class="table-responsive">
-                      <table class="table table-borderless border-top">
+                    <div class="table-responsive dashboard-transaction-table-wrap">
+                      <table class="table table-borderless border-top dashboard-transaction-table">
                         <thead class="border-bottom">
                           <tr>
                             <th>Date</th>
@@ -488,7 +508,7 @@
                           {% for i in payment %}
                           <tr>
                             <td class="pt-5">
-                              <small class="text-body text-nowrap">{{i.paid_date|safe}}</small>
+                              <small class="text-body">{{ i.paid_date|date:"d-M" }}</small>
                               
                             </td>
                             <td class="pt-5">
@@ -540,8 +560,8 @@
                         </div> {% endcomment %}
                       </div>
                     </div>
-                   <div class="table-responsive">
-                      <table class="table table-borderless border-top">
+                   <div class="table-responsive dashboard-transaction-table-wrap">
+                      <table class="table table-borderless border-top dashboard-transaction-table">
                         <thead class="border-bottom">
                           <tr>
                             <th>Date</th>
@@ -557,7 +577,9 @@
                           {% for i in expense %}
                           <tr>
                             <td class="pt-5">
-                              <small class="text-body text-nowrap">{{i.paid_date|safe}}</small>
+                              {% comment %} <small class="text-body">{{i.paid_date|safe}}</small> {% endcomment %}
+                              <small class="text-body">{{ i.paid_date|date:"d-M" }}</small>
+
                               
                             </td>
                             <td class="pt-5">
@@ -853,7 +875,12 @@
     const basicColor = config.colors_label.primary,
       highlightColor = config.colors.primary;
     var colorArr = [];
-    let maxValue = fixedScale ? 50000 : Math.max(10000, Math.ceil(Math.max(...arrayData, 0) / 10000) * 10000);
+    const highestValue = Math.max(...arrayData.map(value => Math.abs(Number(value) || 0)), 0);
+    const chartMinimum = fixedScale ? 50000 : 10000;
+    let maxValue = Math.max(
+      chartMinimum,
+      Math.ceil((highestValue * 1.3) / 10000) * 10000
+    );
 
     for (let i = 0; i < arrayData.length; i++) {
       if (i === highlightData) {
@@ -886,7 +913,7 @@
       grid: {
         show: false,
         padding: {
-          top: 0,
+          top: 26,
           bottom: 0,
           left: -10,
           right: -10
@@ -898,7 +925,7 @@
         formatter: function (val) {
           return '{{ symbol|escapejs }}' + Number(val).toLocaleString(undefined, {maximumFractionDigits: 0});
         },
-        offsetY: -30,
+        offsetY: -54,
         style: {
           fontSize: '15px',
           colors: [headingColor],
@@ -1008,8 +1035,8 @@
     async: false
   }).responseJSON;
   console.log('ear',earningReportsChart)
-  var vsmaxValue = Math.max(...earningReportsChart['earning'][0]['chart_data']);
-  var vsminValue = Math.min(...earningReportsChart['expenses'][0]['chart_data']);
+  var vsmaxValue = Math.max(10000, Math.max(...earningReportsChart['earning'][0]['chart_data'], 0) * 1.15);
+  var vsminValue = Math.min(...earningReportsChart['expenses'][0]['chart_data'], 0) * 1.15;
 
   // Earning Reports Tabs Orders
   // --------------------------------------------------------------------
@@ -1041,9 +1068,18 @@
 
   const incomeValues = earningReportsChart['earning'][0]['chart_data'];
   const expenseValues = earningReportsChart['expenses'][0]['chart_data'].map(value => Math.abs(value));
+  const profitValues = earningReportsChart['profit'][0]['chart_data'];
+  const lossValues = earningReportsChart['loss'][0]['chart_data'];
   const currencySymbol = '{{ symbol|escapejs }}';
-  document.getElementById('yearlyIncomeTotal').textContent = currencySymbol + Number(incomeValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  document.getElementById('yearlyExpenseTotal').textContent = currencySymbol + Number(expenseValues.reduce((sum, value) => sum + Number(value || 0), 0)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const formatYearTotal = values => currencySymbol + Number(
+    values.reduce((sum, value) => sum + Number(value || 0), 0)
+  ).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('yearlyIncomeTotal').textContent = formatYearTotal(incomeValues);
+  document.getElementById('yearlyIncomeTotal1').textContent = formatYearTotal(incomeValues);
+  document.getElementById('yearlyExpenseTotal1').textContent = formatYearTotal(expenseValues);
+  document.getElementById('yearlyExpenseTotal').textContent = formatYearTotal(expenseValues);
+  document.getElementById('yearlyProfitTotal').textContent = formatYearTotal(profitValues);
+  document.getElementById('yearlyLossTotal').textContent = formatYearTotal(lossValues);
 
   const incomeChartElement = document.querySelector('#earningReportsTabsIncome');
   if (incomeChartElement) {
@@ -1073,9 +1109,9 @@
         }
       ],
       chart: {
-        height: 231,
+        height: 320,
         parentHeightOffset: 0,
-        stacked: true,
+        stacked: false,
         type: 'bar',
         toolbar: { show: false }
       },
@@ -1086,27 +1122,22 @@
         bar: {
           horizontal: false,
           columnWidth: '40%',
-          borderRadius: 7,
-          startingShape: 'rounded',
-          endingShape: 'rounded',
-          borderRadiusApplication: 'around',
-          borderRadiusWhenStacked: 'last'
+          borderRadius: 5,
+          borderRadiusApplication: 'end',
+          dataLabels: { position: 'center' }
         }
       },
       colors: [config.colors.primary, config.colors.warning],
       dataLabels: {
         enabled: true,
-        formatter: function (val) {
-          return '{{ symbol|escapejs }}' + Math.abs(Number(val)).toLocaleString(undefined, {maximumFractionDigits: 0});
+        formatter: function (value) {
+          return '{{ symbol|escapejs }}' + Math.abs(Number(value)).toLocaleString(undefined, {maximumFractionDigits: 0});
         },
-        style: { fontSize: '11px', fontWeight: 500, colors: [headingColor] },
+        style: { fontSize: '11px', fontWeight: 500, colors: ['#fff'] },
         background: { enabled: false }
       },
       stroke: {
-        curve: 'smooth',
-        width: 6,
-        lineCap: 'round',
-        colors: [cardColor]
+        width: 0
       },
       legend: {
         show: true,
@@ -1164,6 +1195,9 @@
         min: vsminValue,
         max: vsmaxValue,
         tickAmount: 5
+      },
+      annotations: {
+        yaxis: [{ y: 0, borderColor: borderColor, strokeDashArray: 0 }]
       },
       responsive: [
         {

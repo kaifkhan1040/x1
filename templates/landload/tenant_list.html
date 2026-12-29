@@ -97,6 +97,51 @@
     }
     .tenant-filters .form-label { display: none; }
     .tenant-filters #tenantNameSearch { width: 100%; }
+    .tenant-card .card-datatable,
+    .tenant-card .dt-layout-table { min-width: 0; width: 100%; }
+    .tenant-card .dt-layout-table table { width: 100% !important; }
+    @media (min-width: 768px) and (max-width: 1399.98px) {
+        .tenant-card .dt-layout-row.card-header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1rem;
+        }
+        .tenant-card .dt-layout-row.card-header > .dt-layout-start {
+            flex: 1 1 100%;
+            width: 100%;
+        }
+        .tenant-card .dt-layout-row.card-header > .dt-layout-end {
+            width: 100%;
+            margin-left: 0;
+            justify-content: flex-end;
+        }
+        .tenant-card .dt-layout-end .dt-buttons {
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            max-width: 100%;
+        }
+        .tenant-filters .row {
+            display: grid;
+            grid-template-columns: minmax(12rem, 1fr) minmax(16rem, 1fr);
+            align-items: end;
+            gap: .75rem;
+        }
+        .tenant-filters .tenant-property-control,
+        .tenant-period-control {
+            width: 100%;
+            min-width: 0;
+            flex: none;
+        }
+        .tenant-period-control { justify-content: flex-start; }
+        .tenant-period-control select { width: 5.5rem; }
+        .tenant-period-control select[aria-label="Filter tenants by year"] { width: 6rem; }
+        .tenant-filters .tenant-name-control {
+            grid-column: 1 / -1;
+            width: 100%;
+            margin-left: 0;
+            flex: none;
+        }
+    }
     @media (max-width: 767.98px) {
         .tenant-card .dt-layout-row.card-header { flex-wrap: wrap; gap: .75rem; padding: .75rem; }
         .tenant-card .dt-layout-row.card-header > .dt-layout-start { flex: 1 1 100%; }
